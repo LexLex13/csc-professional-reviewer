@@ -229,6 +229,7 @@ function buildAdaptiveSet(pool: Question[], count: number, history: ProgressEntr
     topicStats.set(key, current);
   });
 
+  const selectedByTopic = new Map<string, number>();
   while (remaining.length && selected.length < count) {
     const weights = remaining.map(q => {
       const stats = topicStats.get(q.category);
@@ -241,7 +242,8 @@ function buildAdaptiveSet(pool: Question[], count: number, history: ProgressEntr
         else if (accuracy < 0.7) difficultyWeight = q.difficulty === 'Easy' ? 1.2 : q.difficulty === 'Moderate' ? 1.5 : 0.85;
         else difficultyWeight = q.difficulty === 'Hard' ? 1.55 : q.difficulty === 'Moderate' ? 1.2 : 0.7;
       }
-      return Math.max(0.1, topicWeight * difficultyWeight);
+      const alreadySelected = selectedByTopic.get(q.category) || 0;
+      return Math.max(0.1, topicWeight * difficultyWeight / (1 + alreadySelected * 0.65));
     });
     const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
     let pick = Math.random() * totalWeight;
@@ -249,9 +251,7 @@ function buildAdaptiveSet(pool: Question[], count: number, history: ProgressEntr
     if (chosenIndex < 0) chosenIndex = remaining.length - 1;
     const [chosen] = remaining.splice(chosenIndex, 1);
     selected.push(chosen);
-    const stats = topicStats.get(chosen.category) || { attempts: 0, correct: 0 };
-    stats.attempts += 1;
-    topicStats.set(chosen.category, stats);
+    selectedByTopic.set(chosen.category, (selectedByTopic.get(chosen.category) || 0) + 1);
   }
   return selected;
 }
