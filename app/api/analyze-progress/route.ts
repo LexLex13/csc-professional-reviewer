@@ -1,15 +1,25 @@
 import { NextResponse } from 'next/server';
 
+function readInteractionText(data: any): string {
+  const steps = Array.isArray(data?.steps) ? data.steps : [];
+  const fromSteps = steps
+    .filter((step: any) => step?.type === 'model_output')
+    .flatMap((step: any) => Array.isArray(step?.content) ? step.content : [])
+    .filter((part: any) => part?.type === 'text' && typeof part?.text === 'string')
+    .map((part: any) => part.text)
+    .join('\n').trim();
+  if (fromSteps) return fromSteps;
+  const outputs = Array.isArray(data?.outputs) ? data.outputs : [];
+  return outputs.filter((item: any) => typeof item?.text === 'string').map((item: any) => item.text).join('\n').trim();
+}
+
 export async function POST(request: Request) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ error: 'Gemini is not configured. Add GEMINI_API_KEY in Vercel and redeploy.' }, { status: 503 });
-
     const body = await request.json();
     const summary = body?.summary;
-    if (!Array.isArray(summary) || summary.length > 10) {
-      return NextResponse.json({ error: 'Invalid progress summary.' }, { status: 400 });
-    }
+    if (!Array.isArray(summary) || summary.length > 10) return NextResponse.json({ error: 'Invalid progress summary.' }, { status: 400 });
 
     const prompt = [
       'You are a supportive Civil Service Exam Professional Level study coach.',
@@ -23,17 +33,14 @@ export async function POST(request: Request) {
       'Performance data: ' + JSON.stringify(summary)
     ].join('\n');
 
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 900 } })
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ model: 'gemini-3.5-flash-lite', input: prompt, store: false })
     });
-
     const data = await response.json();
-    if (!response.ok) {
-      return NextResponse.json({ error: data?.error?.message || 'Gemini could not analyze the progress right now.' }, { status: 502 });
-    }
-    const analysis = data?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || '').join('\n').trim();
+    if (!response.ok) return NextResponse.json({ error: data?.error?.message || 'Gemini could not analyze the progress right now.' }, { status: 502 });
+    const analysis = readInteractionText(data);
     if (!analysis) return NextResponse.json({ error: 'Gemini returned an empty analysis. Please try again.' }, { status: 502 });
     return NextResponse.json({ analysis });
   } catch {
