@@ -128,7 +128,7 @@ function PatternArt({ id, variant = 0, large = false }: { id: string; variant?: 
   };
   if(id==='A201' || id==='A003') {
     if(large)return <svg className="pattern-art" viewBox="0 0 300 90" role="img" aria-label="Triangle, circle, triangle, circle, triangle, missing shape">{[1,0,1,0,1].map((k,i)=><g key={i}>{symbol(k,28+i*58,42,1.25)}</g>)}<text x="318" y="52" fontSize="28" fill="#1d5944">?</text></svg>;
-    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Answer shape">{symbol([2,1,0,3][variant],60,38,1.2)}</svg>;
+    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Answer shape">{symbol((id==='A003'?[0,1,2,3]:[2,1,0,3])[variant],60,38,1.2)}</svg>;
   }
   if(id==='A202'||id==='A205'||id==='A004') {
     if(large) {
