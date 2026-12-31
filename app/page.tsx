@@ -167,7 +167,7 @@ function shortcutFor(q: Question): string | null {
   if (q.category === 'Paragraph Development') return 'Fast method: identify whether the question asks for an opening, supporting detail, or conclusion. Eliminate sentences that perform the wrong job.';
   if (q.category === 'Mga Kawikaan') return 'Fast method: state the lesson in one simple sentence, then choose the option that matches that lesson without adding a new idea.';
   if (q.category === 'Philippine Constitution') return 'Fast method: match the key phrase in the question to the provision, branch, right, or constitutional body being described. Eliminate choices from unrelated articles or institutions.';
-  return null;
+  return q.tip ? 'Fastest reliable approach: ' + q.tip + ' Use that clue to avoid unnecessary steps, then verify the result.' : null;
 }
 
 
