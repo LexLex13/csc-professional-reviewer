@@ -5,6 +5,7 @@ import { categories, questions, type Question } from '../lib/questions';
 
 type Mode = 'home' | 'exam' | 'result';
 type CheckMode = 'after' | 'instant';
+type QuestionMode = 'quick' | 'topic' | 'simulation';
 
 type Lesson = { title: string; body: string; example?: ReactNode; remember?: string };
 
@@ -112,6 +113,19 @@ function tipFor(q: Question): string {
 function stepsFor(q: Question): string[] {
   return solutionSteps[q.id] || q.explanation.split(/(?<=[.!?])\s+/).filter(Boolean);
 }
+function shortcutFor(q: Question): string | null {
+  if (q.question.includes('1, 4, 9, 16, 25')) return 'Fast check: these are 1×1, 2×2, 3×3, 4×4, and 5×5. The next is 6×6. Once you spot the square numbers, you do not need to calculate every gap.';
+  if (q.category === 'Word Problems and Operations') return 'Estimate first. This helps you reject choices that are much too high or too low before doing the exact calculation.';
+  if (q.category === 'Data Sufficiency') return 'Test each statement alone. Stop as soon as it gives one definite answer; you do not need to solve more than the question asks.';
+  if (['Synonyms','Antonyms','Kasingkahulugan','Kasalungat'].includes(q.category)) return 'Try replacing the target word with each choice in the sentence. Check which choice keeps the meaning closest—or gives the opposite for an antonym question.';
+  if (q.category === 'Reading Comprehension') return 'For detail questions, scan for a key word from the question. For inference questions, combine clues but avoid answers stronger than the passage.';
+  if (q.category === 'Inductive Reasoning') return 'Write the gaps between numbers in a small row. A repeating gap or a gap that changes regularly is often easier to spot.';
+  if (q.category === 'Abstract Reasoning') return 'Check one feature at a time: count, direction, rotation, shading, then position.';
+  if (q.category === 'Alphabetizing') return 'Compare letters from left to right. The first letter that differs decides the order.';
+  if (['Identifying Errors','Correct Usage','Wastong Gamit','Pagkilala sa mga Mali'].includes(q.category)) return 'Check the sentence in this order: subject and verb, tense, pronoun, then word choice.';
+  return null;
+}
+
 
 
 type ProgressEntry = { subject: string; category: string; difficulty: string; correct: boolean; timestamp: number };
@@ -161,6 +175,7 @@ export default function Home() {
   const [mode, setMode] = useState<Mode>('home');
   const [tips, setTips] = useState(true);
   const [check, setCheck] = useState<CheckMode>('after');
+  const [questionMode, setQuestionMode] = useState<QuestionMode>('quick');
   const [difficulty, setDifficulty] = useState('All');
   const [subject, setSubject] = useState('All');
   const [count, setCount] = useState(20);
@@ -213,9 +228,10 @@ export default function Home() {
   }, [mode, items, answers, score]);
 
   function start() {
-    const pool = filtered.length ? filtered : questions;
+    const pool = questionMode === 'simulation' || questionMode === 'quick' ? questions : (filtered.length ? filtered : questions);
+    const sessionCount = questionMode === 'simulation' ? 150 : questionMode === 'quick' ? 10 : count;
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    setItems(shuffled.slice(0, Math.min(count, shuffled.length)));
+    setItems(shuffled.slice(0, Math.min(sessionCount, shuffled.length)));
     resultSaved.current = false; setSaveStatus('');
     setAnswers({}); setIndex(0); setShow(false); setMode('exam');
   }
@@ -265,11 +281,15 @@ export default function Home() {
       <header className="top"><div className="brand"><span className="brandmark">C</span><div><b>CSC READY</b><small>PROFESSIONAL LEVEL REVIEWER</small></div></div><span className="pill">YOUR DAILY REVIEW</span></header>
       {mode === 'home' && <>
         <section className="hero"><div className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h1>Prepare with purpose.<br /><em>Pass with confidence.</em></h1><p>A simple, guided reviewer for the Civil Service Exam – Professional Level. Practice at your pace and learn from every answer.</p><div className="heroactions"><button className="primary" onClick={start}>Start practice <span>→</span></button><span className="muted">No question generation needed to begin.</span></div><div className="stats"><div><b>{questions.length}</b><small>QUESTIONS LOADED</small></div><div><b>4</b><small>MAIN SUBJECTS</small></div><div><b>{questions.length}</b><small>QUESTIONS LOADED</small></div></div></section>
-        <section className="panel"><div className="sectionhead"><div><div className="eyebrow">MAKE IT YOURS</div><h2>Set up your session</h2></div><span className="step">01 / 02</span></div><div className="settings">
-          <label>Subject<select value={subject} onChange={e => setSubject(e.target.value)}><option>All</option>{categories.map(c => <option key={c.subject}>{c.subject}</option>)}</select></label>
-          <label>Difficulty<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>All</option><option>Easy</option><option>Moderate</option><option>Hard</option></select></label>
-          <label>Questions<select value={count} onChange={e => setCount(Number(e.target.value))}><option value="10">10 questions</option><option value="20">20 questions</option><option value="30">30 questions</option><option value={questions.length}>{questions.length} questions (all available)</option><option value="150" disabled>150 questions (not loaded yet)</option></select></label>
-        </div><div className="options"><label className="toggle"><input type="checkbox" checked={tips} onChange={e => setTips(e.target.checked)} /><span className="switch" /><span><b>Tips & Tricks</b><small>Show a helpful solving tip with each question</small></span></label><div className="checkmode"><b>Check answers</b><div><label><input type="radio" checked={check === 'after'} onChange={() => setCheck('after')} /> After the exam</label><label><input type="radio" checked={check === 'instant'} onChange={() => setCheck('instant')} /> Immediately</label></div></div></div><button className="primary full" onClick={start}>Begin session <span>→</span></button></section>
+        <section className="panel"><div className="sectionhead"><div><div className="eyebrow">CHOOSE HOW TO STUDY</div><h2>Question Mode</h2></div><span className="step">01 / 02</span></div><div className="mode-grid">
+          <button type="button" className={questionMode === 'quick' ? 'mode-card active' : 'mode-card'} onClick={() => setQuestionMode('quick')}><b>Quick Practice</b><small>10 mixed questions for a short study session.</small></button>
+          <button type="button" className={questionMode === 'topic' ? 'mode-card active' : 'mode-card'} onClick={() => setQuestionMode('topic')}><b>Topic Practice</b><small>Choose a subject, difficulty, and question count.</small></button>
+          <button type="button" className={questionMode === 'simulation' ? 'mode-card active' : 'mode-card'} onClick={() => setQuestionMode('simulation')}><b>CSC Simulation</b><small>150 mixed questions using the available question bank.</small></button>
+        </div><div className="settings">
+          <label>Subject<select value={subject} disabled={questionMode !== 'topic'} onChange={e => setSubject(e.target.value)}><option>All</option>{categories.map(c => <option key={c.subject}>{c.subject}</option>)}</select></label>
+          <label>Difficulty<select value={difficulty} disabled={questionMode !== 'topic'} onChange={e => setDifficulty(e.target.value)}><option>All</option><option>Easy</option><option>Moderate</option><option>Hard</option></select></label>
+          <label>Questions<select value={count} disabled={questionMode !== 'topic'} onChange={e => setCount(Number(e.target.value))}><option value="10">10 questions</option><option value="20">20 questions</option><option value="30">30 questions</option><option value={questions.length}>{questions.length} questions (all available)</option></select></label>
+        </div><div className="options"><label className="toggle"><input type="checkbox" checked={tips} onChange={e => setTips(e.target.checked)} /><span className="switch" /><span><b>Tips & Tricks</b><small>Show a helpful solving tip with each question</small></span></label><div className="checkmode"><b>Check answers</b><div><label><input type="radio" checked={check === 'after'} onChange={() => setCheck('after')} /> After the exam</label><label><input type="radio" checked={check === 'instant'} onChange={() => setCheck('instant')} /> Immediately</label></div></div></div><p className="mode-note">{questionMode === 'quick' ? 'Quick Practice starts with 10 mixed questions.' : questionMode === 'simulation' ? 'CSC Simulation starts with 150 mixed questions. This is a practice simulation, not an official CSC test.' : 'Topic Practice uses the subject, difficulty, and question count selected above.'}</p><button className="primary full" onClick={start}>Begin session <span>→</span></button></section>
 
         <section className="panel progress-panel">
           <div className="sectionhead"><div><div className="eyebrow">YOUR STUDY ANALYTICS</div><h2>Progress tracker</h2></div><button className="secondary reset-progress" onClick={() => { if (window.confirm('Reset all saved study progress on this browser? This cannot be undone.')) { setProgress([]); setResetNotice('Your progress has been reset.'); } }}>Reset progress</button></div>
@@ -310,8 +330,9 @@ export default function Home() {
         {tips && <section className="learningbox tipbox"><div className="learningheading"><b>TIP — HOW TO APPROACH IT</b><span>STRATEGY</span></div><p>{tipFor(current)}</p></section>}
         <section className="learningbox learnbox"><div className="learningheading"><b>LEARN — WHAT YOU NEED TO KNOW</b><span>BEGINNER LESSON</span></div><h3>{lessonFor(current).title}</h3><p>{lessonFor(current).body}</p>{lessonFor(current).example && <div className="lesson-example"><b>Example</b><p>{lessonFor(current).example}</p></div>}{lessonFor(current).remember && <p className="remember-line"><strong>Remember:</strong> {lessonFor(current).remember}</p>}</section>
         {show && <section className="learningbox solutionbox"><div className="learningheading"><b>SOLUTION — WHY THIS IS THE ANSWER</b><span>{answers[current.id] === current.answer ? 'CORRECT' : 'REVIEW'}</span></div><p className="answerline">{answers[current.id] === current.answer ? 'Correct answer!' : `Correct answer: ${String.fromCharCode(65 + current.answer)}. ${current.choices[current.answer]}`}</p><ol className="solution-steps">{stepsFor(current).map((step, i) => <li key={i}>{step}</li>)}</ol></section>}
+        {show && shortcutFor(current) && <section className="learningbox shortcutbox"><div className="learningheading"><b>SHORTCUT — FASTER WAY</b><span>WHEN AVAILABLE</span></div><p>{shortcutFor(current)}</p></section>}
         <div className="examnav"><span>{Object.keys(answers).length} answered</span><button className="primary" disabled={answers[current.id] === undefined} onClick={() => check === 'instant' && !show ? setShow(true) : next()}>{check === 'instant' && !show ? 'Check answer' : index === items.length - 1 ? 'Finish session' : 'Next question →'}</button></div></section>}
-      {mode === 'result' && <section className="panel result"><div className="eyebrow">SESSION COMPLETE</div><h1>Good work.<br /><em>Keep building momentum.</em></h1><div className="score"><b>{score}</b><span>/ {items.length}</span></div><p>You answered {score} correctly out of {items.length} questions ({Math.round(score / items.length * 100)}%).</p>{saveStatus && <p className="muted" role="status">{saveStatus}</p>}<div className="resultactions"><button className="primary" onClick={() => { setMode('home'); setSubject('All'); }}>Back to home</button><button className="secondary" onClick={start}>Try another session</button></div>{check === 'after' && <div className="reviewsection"><div className="eyebrow">LEARN FROM EVERY QUESTION</div><h2>Answer review</h2>{items.map((q, i) => <article className="reviewcard" key={q.id}><div className="reviewmeta">QUESTION {i + 1} · {q.category}</div><h3>{q.question}</h3><p className="reviewanswer">Your answer: {answers[q.id] === undefined ? 'Not answered' : `${String.fromCharCode(65 + answers[q.id])}. ${q.choices[answers[q.id]]}`}</p><p className="reviewanswer">Correct answer: {String.fromCharCode(65 + q.answer)}. {q.choices[q.answer]}</p>{tips && <div className="reviewpart"><b>TIP — HOW TO APPROACH IT</b><p>{tipFor(q)}</p></div>}<div className="reviewpart"><b>LEARN — WHAT YOU NEED TO KNOW</b><h4>{lessonFor(q).title}</h4><p>{lessonFor(q).body}</p>{lessonFor(q).example && <p className="review-example">Example: {lessonFor(q).example}</p>}</div><div className="reviewpart"><b>SOLUTION — WHY THIS IS THE ANSWER</b><ol className="solution-steps">{stepsFor(q).map((step, j) => <li key={j}>{step}</li>)}</ol></div></article>)}</div>}</section>}
+      {mode === 'result' && <section className="panel result"><div className="eyebrow">SESSION COMPLETE</div><h1>Good work.<br /><em>Keep building momentum.</em></h1><div className="score"><b>{score}</b><span>/ {items.length}</span></div><p>You answered {score} correctly out of {items.length} questions ({Math.round(score / items.length * 100)}%).</p>{saveStatus && <p className="muted" role="status">{saveStatus}</p>}<div className="resultactions"><button className="primary" onClick={() => { setMode('home'); setSubject('All'); }}>Back to home</button><button className="secondary" onClick={start}>Try another session</button></div>{<div className="reviewsection"><div className="eyebrow">LEARN FROM EVERY QUESTION</div><h2>Answer review</h2>{items.map((q, i) => <article className="reviewcard" key={q.id}><div className="reviewmeta">QUESTION {i + 1} · {q.category}</div><h3>{q.question}</h3><p className="reviewanswer">Your answer: {answers[q.id] === undefined ? 'Not answered' : `${String.fromCharCode(65 + answers[q.id])}. ${q.choices[answers[q.id]]}`}</p><p className="reviewanswer">Correct answer: {String.fromCharCode(65 + q.answer)}. {q.choices[q.answer]}</p>{tips && <div className="reviewpart"><b>TIP — HOW TO APPROACH IT</b><p>{tipFor(q)}</p></div>}{q.choices.map((choice, choiceIndex) => <div className={choiceIndex === q.answer ? 'review-choice correct-choice' : answers[q.id] === choiceIndex ? 'review-choice wrong-choice' : 'review-choice'} key={choiceIndex}><b>{String.fromCharCode(65 + choiceIndex)}.</b> {choice}{choiceIndex === q.answer ? ' ✓ Correct answer' : answers[q.id] === choiceIndex ? ' · Your answer' : ''}</div>)}<div className="reviewpart"><b>LEARN — WHAT YOU NEED TO KNOW</b><h4>{lessonFor(q).title}</h4><p>{lessonFor(q).body}</p>{lessonFor(q).example && <p className="review-example">Example: {lessonFor(q).example}</p>}</div><div className="reviewpart"><b>SOLUTION — WHY THIS IS THE ANSWER</b><ol className="solution-steps">{stepsFor(q).map((step, j) => <li key={j}>{step}</li>)}</ol></div>{shortcutFor(q) && <div className="reviewpart shortcut-review"><b>SHORTCUT — FASTER WAY</b><p>{shortcutFor(q)}</p></div>}</article>)}</div>}</section>}
       <footer>CSC READY <span>·</span> Study consistently. Improve steadily.</footer>
     </main>
   );
