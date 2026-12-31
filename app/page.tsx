@@ -118,35 +118,43 @@ type ProgressEntry = { subject: string; category: string; difficulty: string; co
 const PROGRESS_KEY = 'csc-ready-progress-v1';
 
 function PatternArt({ id, variant = 0, large = false }: { id: string; variant?: number; large?: boolean }) {
-  const size = large ? 280 : 112;
-  const common = { fill: 'none', stroke: '#1d5944', strokeWidth: 3, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  const shape = (kind: number, x: number, y: number, scale = 1) => {
-    const r = 12 * scale;
-    if (kind % 4 === 0) return <circle cx={x} cy={y} r={r} {...common} />;
-    if (kind % 4 === 1) return <path d={`M ${x} ${y-r} L ${x+r} ${y+r} L ${x-r} ${y+r} Z`} {...common} />;
-    if (kind % 4 === 2) return <rect x={x-r} y={y-r} width={r*2} height={r*2} {...common} />;
-    return <path d={`M ${x} ${y-r} L ${x+r} ${y} L ${x} ${y+r} L ${x-r} ${y} Z`} {...common} />;
+  const common = { fill: 'none', stroke: '#1d5944', strokeWidth: 2.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const symbol = (kind:number,x:number,y:number,scale=1) => {
+    const r=10*scale;
+    if(kind===0)return <circle cx={x} cy={y} r={r} {...common}/>;
+    if(kind===1)return <path d={`M ${x} ${y-r} L ${x+r} ${y+r} L ${x-r} ${y+r} Z`} {...common}/>;
+    if(kind===2)return <rect x={x-r} y={y-r} width={r*2} height={r*2} {...common}/>;
+    return <path d={`M ${x} ${y-r} L ${x+r} ${y} L ${x} ${y+r} L ${x-r} ${y} Z`} {...common}/>;
   };
-  if (id === 'A202' || id === 'A205') {
-    const dirs = ['↑','→','↓','←'];
-    const val = id === 'A202' ? (variant % 4) : ([1,3,2,0][variant % 4]);
-    return <svg className="pattern-art" viewBox="0 0 100 80" role="img" aria-label="Direction arrow pattern"><text x="50" y="57" textAnchor="middle" fontSize="58" fill="#1d5944">{dirs[val]}</text></svg>;
+  if(id==='A201') {
+    if(large)return <svg className="pattern-art" viewBox="0 0 300 90" role="img" aria-label="Triangle, circle, triangle, circle, triangle, missing shape">{[1,0,1,0,1].map((k,i)=><g key={i}>{symbol(k,28+i*58,42,1.25)}</g>)}<text x="318" y="52" fontSize="28" fill="#1d5944">?</text></svg>;
+    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Answer shape">{symbol([2,1,0,3][variant],60,38,1.2)}</svg>;
   }
-  if (id === 'A203') {
-    const count = [1,2,4,5][variant % 4];
-    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label={`${count} circles`}>{Array.from({length:count},(_,i)=><circle key={i} cx={18+(i%5)*21} cy={25+Math.floor(i/5)*25} r="7" fill="#1d5944" />)}</svg>;
+  if(id==='A202'||id==='A205') {
+    if(large) {
+      const seq=id==='A202'?['↑','→','↓','←','↑']:['→','↓'];
+      return <svg className="pattern-art" viewBox={id==='A202'?"0 0 300 90":"0 0 180 90"} role="img" aria-label="Arrow rotation sequence">{seq.map((v,i)=><text key={i} x={id==='A202'?30+i*55:40+i*75} y="59" textAnchor="middle" fontSize="42" fill="#1d5944">{v}</text>)}<text x={id==='A202'?300:170} y="60" fontSize="26" fill="#1d5944">?</text></svg>;
+    }
+    const arrows=id==='A202'?['↑','←','→','↓']:['↑','→','↓','←'];
+    return <svg className="pattern-art" viewBox="0 0 100 80" role="img" aria-label="Arrow answer"><text x="50" y="58" textAnchor="middle" fontSize="58" fill="#1d5944">{arrows[variant]}</text></svg>;
   }
-  if (id === 'A206') {
-    const filled = variant % 2 === 0;
-    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Two square pattern"><rect x="35" y="24" width="25" height="25" fill={filled ? '#1d5944' : 'white'} stroke="#1d5944" strokeWidth="2"/><rect x="65" y="24" width="25" height="25" fill={filled ? 'white' : '#1d5944'} stroke="#1d5944" strokeWidth="2"/></svg>;
+  if(id==='A203') {
+    if(large)return <svg className="pattern-art" viewBox="0 0 300 90" role="img" aria-label="One circle, two circles, three circles, missing group">{[1,2,3].map((n,i)=><g key={n}>{Array.from({length:n},(_,j)=><circle key={j} cx={35+i*90+j*19} cy="42" r="7" fill="#1d5944"/>)}</g>)}<text x="285" y="52" fontSize="25" fill="#1d5944">?</text></svg>;
+    const count=[1,2,4,5][variant];
+    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label={`${count} circles`}>{Array.from({length:count},(_,i)=><circle key={i} cx={18+(i%5)*21} cy={25+Math.floor(i/5)*25} r="7" fill="#1d5944"/>)}</svg>;
   }
-  if (id === 'A204') {
-    const pairs = ['AB','DE','GH','JK','MN'];
-    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Letter pair"><text x="60" y="52" textAnchor="middle" fontSize="34" fontWeight="700" fill="#1d5944">{pairs[variant % pairs.length]}</text></svg>;
+  if(id==='A206') {
+    const arrangements=[['white','white'],['green','green'],['green','white'],['white','green']];
+    const draw=(arr:any[]) => <><rect x="0" y="0" width="24" height="24" fill={arr[0]==='green'?'#1d5944':'white'} stroke="#1d5944" strokeWidth="2"/><rect x="30" y="0" width="24" height="24" fill={arr[1]==='green'?'#1d5944':'white'} stroke="#1d5944" strokeWidth="2"/></>;
+    if(large)return <svg className="pattern-art" viewBox="0 0 280 80" role="img" aria-label="Alternating filled and empty square pairs">{[2,3,2,3].map((v,i)=><g key={i} transform={`translate(${12+i*65},25)`}>{draw(arrangements[v])}</g>)}<text x="270" y="50" fontSize="24" fill="#1d5944">?</text></svg>;
+    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Square pair answer"><g transform="translate(30,25)">{draw(arrangements[variant])}</g></svg>;
   }
-  const kinds = id === 'A201' ? [0,1,0,1,0,1] : [0,1,2,3];
-  const kind = id === 'A201' ? kinds[variant % kinds.length] : kinds[variant % kinds.length];
-  return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Abstract shape">{shape(kind,60,38,1.15)}</svg>;
+  if(id==='A204') {
+    const pairs=['IJ','JK','KL','MN'];
+    if(large)return <svg className="pattern-art" viewBox="0 0 280 80" role="img" aria-label="AB, DE, GH, missing letter pair"><text x="140" y="52" textAnchor="middle" fontSize="30" fontWeight="700" fill="#1d5944">AB　 DE　 GH　 ?</text></svg>;
+    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Letter pair answer"><text x="60" y="52" textAnchor="middle" fontSize="30" fontWeight="700" fill="#1d5944">{pairs[variant]}</text></svg>;
+  }
+  return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Abstract visual answer">{symbol(variant,60,38,1.2)}</svg>;
 }
 
 export default function Home() {
