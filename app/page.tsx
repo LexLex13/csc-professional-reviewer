@@ -1,35 +1,115 @@
 'use client';
-import { useMemo, useState } from 'react';
+
+import { useMemo, useState, type ReactNode } from 'react';
 import { categories, questions, type Question } from '../lib/questions';
 
 type Mode = 'home' | 'exam' | 'result';
 type CheckMode = 'after' | 'instant';
 
-// Plain-language concept notes matched to the exact reviewer subcategories.
-const learnByCategory: Record<string, string> = {
-  'Word Problems and Operations': 'Translate the words into a math operation. Identify what is given, what is being asked, and whether you need to add, subtract, multiply, divide, use a fraction, or compare percentages. Example: if 3 notebooks cost ₱60, one notebook costs ₱60 ÷ 3 = ₱20.',
-  'Data Sufficiency': 'You are deciding whether the statements provide enough information to answer the question—not necessarily solving it immediately. Test Statement 1 alone, Statement 2 alone, and then both together. Example: x + y = 10 is not enough to find x, but adding y = 4 makes x = 6.',
-  'Alphabetizing': 'Arrange words by comparing letters from left to right. The first letter that differs decides which word comes first. If one word is the beginning of another, the shorter word usually comes first.',
-  'Synonyms': 'A synonym is a word with the same or nearly the same meaning. Check the meaning in the sentence, because two words can be similar but used in different situations. Example: “brief” means “short.”',
-  'Antonyms': 'An antonym is a word with the opposite meaning. Identify the meaning of the given word first, then choose the clearest opposite. Example: “scarce” is the opposite of “abundant.”',
-  'Single-Word Analogy': 'An analogy tests the relationship between two words. State the relationship in a short phrase, then find the option with the same relationship. Example: “bird : nest” means an animal and its home.',
-  'Double-Word Analogy': 'Look at the relationship in both word pairs, not just the individual words. Check whether the relationship is cause and effect, part and whole, tool and user, or another clear connection.',
-  'Identifying Errors': 'Read the whole sentence and check grammar, subject-verb agreement, pronouns, verb tense, modifiers, and word choice. Example: a singular subject such as “The applicant” normally takes “is,” not “are.”',
-  'Paragraph Development': 'A well-organized paragraph has a clear main idea, supporting details, and a logical order. Look for sequence words, cause-and-effect clues, and sentences that introduce or conclude the topic.',
-  'Correct Usage': 'Choose the word or phrase that is grammatically correct and fits the meaning. Check agreement, tense, pronoun reference, prepositions, and commonly confused words.',
-  'Reading Comprehension': 'Answer from the passage, not from personal opinion or outside knowledge. Find the sentence that supports the answer and distinguish the author’s main idea from minor details.',
-  'Kasingkahulugan': 'Ang kasingkahulugan ay salitang kapareho o malapit ang kahulugan. Unawain muna ang salita ayon sa pangungusap bago pumili. Halimbawa: “masaya” at “maligaya.”',
-  'Kasalungat': 'Ang kasalungat ay salitang kabaligtaran ang kahulugan. Tukuyin muna ang ibig sabihin ng salita at piliin ang pinakatumpak na kabaligtaran. Halimbawa: “mabilis” at “mabagal.”',
-  'Mga Kawikaan': 'Ang kawikaan ay pahayag na may aral o payo. Huwag unawain nang literal lamang; isipin ang mensahe o aral na ipinahihiwatig nito.',
-  'Wastong Gamit': 'Suriin kung ang salita ay angkop sa kahulugan at wastong gamit nito sa pangungusap. Bigyang-pansin ang baybay, pang-ugnay, panghalip, at anyo ng pandiwa.',
-  'Pagkilala sa mga Mali': 'Basahin ang buong pangungusap at hanapin ang bahaging may mali sa gramatika, baybay, gamit ng salita, o pagkakaugnay ng mga bahagi nito.',
-  'Philippine Constitution': 'The 1987 Philippine Constitution is the country’s fundamental law. For questions, focus on the exact constitutional principle, the branch or institution involved, and the wording of the relevant provision.',
-  'Inductive Reasoning': 'Inductive reasoning means finding a general pattern from examples. For number or letter sequences, compare the gaps, repeated operations, alternating terms, and changes from one item to the next.',
-  'Abstract Reasoning': 'Abstract reasoning uses visual or symbolic patterns. Check one feature at a time: shape, position, direction, rotation, shading, size, or number of objects. Look for what changes and what stays the same.'
+type Lesson = { title: string; body: string; example?: ReactNode; remember?: string };
+
+const lessons: Record<string, Lesson> = {
+  'Word Problems and Operations': {
+    title: 'How to understand a math word problem',
+    body: 'A word problem is a short story that hides a math question. First find what numbers you are given. Then find what the question asks you to calculate. Choose the operation: addition (+) puts amounts together; subtraction (−) finds what is left or the difference; multiplication (×) adds equal groups; division (÷) shares or finds the value of one group.',
+    example: <>If 3 notebooks cost ₱60, the price of 1 notebook is <strong>₱60 ÷ 3 = ₱20</strong>.</>,
+    remember: 'Do not calculate immediately. Ask: What do I know? What am I finding?'
+  },
+  'Data Sufficiency': {
+    title: 'What does Data Sufficiency mean?',
+    body: 'You are not just solving for the answer. You are checking whether the information is enough to get exactly one answer. Test Statement 1 by itself, then Statement 2 by itself, then both together. If more than one answer is possible, that information is not enough.',
+    example: <>If x + y = 10, you cannot find x yet. If you also know y = 4, then x = 6.</>,
+    remember: 'Enough information means one definite answer—not a guess.'
+  },
+  Alphabetizing: { title: 'Putting words in alphabetical order', body: 'Compare the words from left to right, one letter at a time. The word with the earlier letter comes first. If the first few letters are the same, move to the next letter until they are different.', example: <>“C<strong>a</strong>t” comes before “C<strong>o</strong>w” because A comes before O.</>, remember: 'Do not arrange words by meaning. Compare their letters.' },
+  Synonyms: { title: 'What is a synonym?', body: 'A synonym is a word that has the same or almost the same meaning as another word.', example: <><strong>Happy</strong> and <strong>glad</strong> have similar meanings. “Brief” means “short.”</>, remember: 'Look for a word with a similar meaning.' },
+  Antonyms: { title: 'What is an antonym?', body: 'An antonym is a word that means the opposite of another word.', example: <><strong>Hot</strong> is the opposite of <strong>cold</strong>. “Scarce” is the opposite of “abundant.”</>, remember: 'Look for the clearest opposite, not just a different word.' },
+  'Single-Word Analogy': { title: 'How word analogies work', body: 'An analogy asks you to find the same relationship between words. Turn the first pair into a short sentence, then use that sentence to test the choices.', example: <>Bird is to nest: “A bird lives in a nest.” Use the same relationship for the next pair.</>, remember: 'Find the relationship—not just words that look related.' },
+  'Double-Word Analogy': { title: 'How to solve a word-pair analogy', body: 'Look at how the first two words are connected. One may be a tool and the other what it measures, a part and a whole, or a cause and an effect. Apply the exact same connection to the second pair.', example: <>A thermometer measures temperature. A barometer measures air pressure.</>, remember: 'Say the relationship out loud in a short sentence.' },
+  'Identifying Errors': { title: 'Basic English grammar: parts of speech', body: 'A sentence is made of words that do different jobs. A noun names someone or something. A pronoun replaces a noun. A verb shows an action or a state. An adjective describes a noun. An adverb describes a verb, adjective, or another adverb. Also check that the subject and verb agree.', example: <>Alex <u>runs</u> every morning. “Alex” is the <strong>noun</strong> (the person). “Runs” is the <strong>verb</strong> (the action).</>, remember: 'Find who or what the sentence is about first. Then check whether the verb matches.' },
+  'Paragraph Development': { title: 'How a paragraph is organized', body: 'A paragraph is a group of sentences about one main idea. The topic sentence introduces the main idea. Supporting sentences give reasons, facts, or examples. A concluding sentence wraps up the idea.', example: <>Topic: “Exercise is good for health.” Supporting detail: “It strengthens the heart.” Conclusion: “For these reasons, regular exercise is helpful.”</>, remember: 'An opening sentence introduces the topic; a concluding sentence finishes it.' },
+  'Correct Usage': { title: 'Basic grammar: choose the correct word', body: 'Check the job each word does. A noun names a person, place, thing, or idea. A verb shows an action or state. A pronoun takes the place of a noun. An adjective describes a noun. An adverb tells how, when, or where an action happens. Also check verb tense and subject-verb agreement.', example: <>“The student <u>is</u> ready.” “Student” is the noun; “is” is the verb. “Ready” describes the student.</>, remember: 'A singular subject usually needs a singular verb: “She works,” not “She work.”' },
+  'Reading Comprehension': { title: 'How to understand a reading passage', body: 'Read the passage to understand its main point. The main idea is what the whole passage is mostly about. Details are facts that support the main idea. An inference is a conclusion supported by clues in the passage.', example: <>If a passage says the library became busier in the evening, you can infer that more people visited at that time. You cannot assume it stayed that way forever unless the passage says so.</>, remember: 'Use evidence from the passage. Do not add information from your imagination.' },
+  Kasingkahulugan: { title: 'Ano ang kasingkahulugan?', body: 'Ang kasingkahulugan ay salitang kapareho o halos kapareho ang kahulugan ng ibang salita.', example: <><strong>Masaya</strong> at <strong>maligaya</strong> ay magkapareho ang diwa.</>, remember: 'Hanapin ang salitang may katulad na kahulugan.' },
+  Kasalungat: { title: 'Ano ang kasalungat?', body: 'Ang kasalungat ay salitang kabaligtaran ang kahulugan ng isang salita.', example: <><strong>Mabilis</strong> ang kasalungat ng <strong>mabagal</strong>.</>, remember: 'Hanapin ang salitang kabaligtaran ang diwa.' },
+  'Mga Kawikaan': { title: 'Ano ang kawikaan?', body: 'Ang kawikaan ay kasabihang nagbibigay ng aral, payo, o paalala. Hindi ito laging dapat unawain nang literal. Isipin kung anong aral ang gustong iparating.', example: <>“Nasa Diyos ang awa, nasa tao ang gawa” — manalig, pero kumilos at magsikap din.</>, remember: 'Hanapin ang aral o mensahe ng buong pahayag.' },
+  'Wastong Gamit': { title: 'Mga bahagi ng pananalita', body: 'Ang pangngalan ay ngalan ng tao, lugar, bagay, o ideya. Ang panghalip ay pamalit sa pangngalan. Ang pandiwa ay nagsasaad ng kilos o kalagayan. Ang pang-uri ay naglalarawan sa pangngalan. Ang pang-abay ay naglalarawan sa pandiwa, pang-uri, o kapwa pang-abay.', example: <>Si Alex ay <u>tumatakbo</u>. “Alex” ang pangngalan; “tumatakbo” ang <strong>pandiwa</strong> dahil ito ang kilos.</>, remember: 'Tingnan kung ano ang trabaho ng salita sa pangungusap.' },
+  'Pagkilala sa mga Mali': { title: 'Paano hanapin ang mali sa pangungusap', body: 'Basahin muna ang buong pangungusap. Tingnan kung magkatugma ang simuno at pandiwa, kung tama ang panghalip, at kung angkop ang salita sa kahulugan. Ang pangngalan ay ngalan; ang pandiwa ay kilos; ang pang-uri ay naglalarawan sa pangngalan.', example: <>“Ang bata ay <u>naglalaro</u>.” Ang “bata” ay pangngalan at “naglalaro” ay pandiwa.</>, remember: 'Basahin ang buong pangungusap bago pumili ng bahaging may mali.' },
+  'Philippine Constitution': { title: 'What is the Philippine Constitution?', body: 'The Constitution is the highest and most important law of the Philippines. It explains how the government is organized, what powers each branch has, and what rights the people have. The three branches are Legislative (makes laws), Executive (carries out laws), and Judicial (interprets laws and decides cases).', example: <>The 1987 Constitution says that sovereignty resides in the people. This means government authority comes from the people.</>, remember: 'Learn the main idea and the role of each branch.' },
+  'Inductive Reasoning': { title: 'What is inductive reasoning?', body: 'Inductive reasoning means looking at examples and finding the pattern or rule. In number sequences, check whether numbers are added, subtracted, multiplied, divided, or follow alternating rules. For letters, remember their alphabet positions.', example: <>2, 4, 8, 16: each number is multiplied by 2, so the next number is 32.</>, remember: 'Check the gap or operation between each pair of items.' },
+  'Abstract Reasoning': { title: 'How to solve visual patterns', body: 'Abstract reasoning uses shapes, symbols, and pictures. Look at one feature at a time: shape, size, shading, direction, position, rotation, or number of objects. Notice what changes and what stays the same.', example: <>Circle, triangle, circle, triangle: the shapes alternate, so the next shape is a circle.</>, remember: 'Do not look at everything at once. Check one feature at a time.' }
 };
 
-function learnFor(question: Question) {
-  return learnByCategory[question.category] || 'Identify the main concept being tested. Review the given information, notice the rule or relationship, and apply that rule consistently to the choices.';
+const grammarBasics = [
+  ['Noun', 'Names a person, place, thing, or idea.', 'Alex, school, book'],
+  ['Pronoun', 'Takes the place of a noun.', 'he, she, it, they'],
+  ['Verb', 'Shows an action or a state of being.', 'run, write, is, are'],
+  ['Adjective', 'Describes a noun or pronoun.', 'kind, tall, beautiful'],
+  ['Adverb', 'Describes how, when, or where something happens.', 'quickly, yesterday, here'],
+  ['Preposition', 'Shows position or relationship.', 'in, on, under, beside'],
+  ['Conjunction', 'Connects words or ideas.', 'and, but, because'],
+  ['Interjection', 'Shows a sudden feeling.', 'Oh!, Wow!, Ouch!']
+];
+
+const tipsByCategory: Record<string, string> = {
+  'Word Problems and Operations': 'Circle the numbers and underline what the question asks you to find. Choose the operation only after you understand the story.',
+  'Data Sufficiency': 'Test each statement alone first. Ask: can I get one exact answer, or are several answers still possible?',
+  Alphabetizing: 'Compare the first letters. If they match, move one letter to the right until you find a difference.',
+  Synonyms: 'Say the word in your own simple words, then look for the choice with the closest meaning.',
+  Antonyms: 'Think of the meaning first. Then look for the choice that means the opposite.',
+  'Single-Word Analogy': 'Turn the first pair into a short sentence. Use the same sentence pattern for the second pair.',
+  'Double-Word Analogy': 'Name the relationship between the first two words before looking at the choices.',
+  'Identifying Errors': 'Find the subject first (who or what the sentence is about). Then check whether the verb matches it.',
+  'Paragraph Development': 'Look for the sentence that introduces the main idea before choosing supporting or concluding sentences.',
+  'Correct Usage': 'Read the whole sentence aloud in your head. Check grammar and whether the word makes sense in context.',
+  'Reading Comprehension': 'Go back to the passage and find the line that proves your answer. Avoid guessing from outside knowledge.',
+  Kasingkahulugan: 'Unawain muna ang salita. Piliin ang salitang kapareho o pinakamalapit ang kahulugan.',
+  Kasalungat: 'Alamin muna ang kahulugan ng salita, saka hanapin ang kabaligtaran nito.',
+  'Mga Kawikaan': 'Huwag literal na salita lang ang tingnan. Hanapin ang aral na gustong iparating.',
+  'Wastong Gamit': 'Tukuyin kung anong bahagi ng pananalita ang kailangan at kung tama ang gamit nito sa pangungusap.',
+  'Pagkilala sa mga Mali': 'Basahin ang buong pangungusap at tingnan kung tugma ang pangngalan, panghalip, at pandiwa.',
+  'Philippine Constitution': 'Tukuyin kung anong karapatan, sangay ng pamahalaan, o prinsipyo ang tinatanong.',
+  'Inductive Reasoning': 'Ihambing ang bawat magkasunod na numero o letra. Hanapin ang inuulit na dagdag, bawas, o pattern.',
+  'Abstract Reasoning': 'Suriin ang hugis, direksiyon, posisyon, laki, at bilang nang paisa-isa.'
+};
+
+const solutionSteps: Record<string, string[]> = {
+  M001: ['The price of one notebook is ₱48.', 'There are 5 notebooks, so multiply 48 by 5.', '48 × 5 = ₱240.'],
+  M002: ['The tank changes from 3/5 full to 4/5 full.', 'The added 24 liters equals the difference: 1/5 of the tank.', 'If 1/5 is 24 liters, the whole tank (5/5) is 24 × 5 = 120 liters.'],
+  M003: ['Find the pay for one hour: ₱640 ÷ 8 = ₱80.', 'Multiply the hourly pay by 11 hours: ₱80 × 11.', 'The worker earns ₱880.'],
+  M004: ['Find the 25% mark-up: 25% of ₱800 is ₱200.', 'Add it to the cost: ₱800 + ₱200 = ₱1,000.', 'A 10% discount means the customer pays 90%: ₱1,000 × 0.90 = ₱900.'],
+  M005: ['Statement 1 says x + y = 14. We do not know y, so x could have many values. Not enough.', 'Statement 2 says y = 6. It does not tell us x. Not enough.', 'Use both: replace y with 6, so x + 6 = 14.', 'Subtract 6 from both sides: x = 8. Both statements together are enough.'],
+  M006: ['Statement 1: a number divisible by 4 is always even. This answers “yes.”', 'Statement 2: a number divisible by 6 is also always even. This also answers “yes.”', 'Each statement alone is enough.'],
+  E001: ['Compare the words from left to right.', 'Words beginning “Cand…” come before words beginning “Cano…” or “Canv…” because D comes before O and V.', 'Within “Candle” and “Candy,” compare the next letters: L comes before Y. The first list is in order.'],
+  E002: ['“Diligent” describes someone who works carefully and keeps trying.', '“Hardworking” has the closest meaning.', 'The correct answer is B.'],
+  E003: ['“Scarce” means not enough or difficult to find.', 'The opposite is something plentiful or more than enough.', '“Abundant” means plentiful, so C is correct.'],
+  E004: ['A sculptor makes a statue.', 'An author makes or writes a novel.', 'The same creator-and-creation relationship gives B.'],
+  E005: ['A thermometer measures temperature.', 'A barometer measures atmospheric pressure.', 'The matching answer is pressure, choice B.'],
+  E006: ['Find the subject: “Neither” is treated as singular in this sentence.', 'A singular subject needs “has,” not “have.”', 'The corrected sentence is: “Neither of the applicants has submitted the form.”'],
+  E007: ['An opening sentence should introduce the paragraph’s main idea.', 'Choice C introduces disaster preparedness.', 'The other choices sound like examples or a conclusion, so C is best.'],
+  E008: ['Find the main subject: “Each” is singular.', 'A singular subject takes “has.”', '“Each of the employees has an identification card” is correct.'],
+  E009: ['The passage says attendance increased, especially in the evening.', 'That supports the idea that more people visited in the evening.', 'The passage does not say the schedule changed permanently. Choice B is supported.'],
+  F001: ['Ang “masinop” ay nangangahulugang maingat at matipid sa paggamit ng bagay.', 'Ang “maingat” ang pinakamalapit na kahulugan.', 'Kaya B ang tamang sagot.'],
+  F002: ['Ang “payapa” ay tahimik at walang gulo.', 'Ang kabaligtaran nito ay “magulo.”', 'Kaya C ang tamang sagot.'],
+  F003: ['Unawain ang dalawang bahagi ng kawikaan.', 'Ipinapakita nito na mahalaga ang pananalig, pero kailangan ding kumilos at magsikap.', 'Kaya B ang tamang sagot.'],
+  F004: ['Ang pangungusap ay nagsasabi kung kailan umalis ang tao.', 'Ginagamit ang “nang” sa paglalarawan ng oras o paraan ng kilos: “nang maaga.”', 'Kaya B ang wastong pangungusap.'],
+  F005: ['Ang “bawat mag-aaral” ay tumutukoy sa isa-isa, kaya isahan ito.', 'Dapat ding isahan ang panghalip na tumutukoy rito.', 'Mas angkop ang “kaniyang aklat,” hindi “kani-kanilang aklat.” Kaya C ang may mali.'],
+  G001: ['The question asks where sovereignty belongs.', 'The Constitution says it resides in the people.', 'Choice C is correct.'],
+  G002: ['The Legislative branch makes laws.', 'The Executive branch carries out laws.', 'The Judicial branch interprets laws and decides cases. Therefore, C is correct.'],
+  A001: ['Compare each number: 3 to 6, 6 to 12, and 12 to 24.', 'Each number is multiplied by 2.', '24 × 2 = 48.'],
+  A002: ['Convert the letters to alphabet positions: B=2, E=5, I=9, N=14, T=20.', 'The jumps are +3, +4, +5, and +6.', 'The next jump is +7. T (20) + 7 = 27, which wraps to A.'],
+  A003: ['The pattern goes circle, triangle, circle, triangle, circle.', 'The shapes take turns: circle, then triangle.', 'After a circle comes a triangle. Choice B is correct.'],
+  A004: ['Start at up for Step 1.', 'Turn 90° clockwise each time: Step 2 right, Step 3 down.', 'One more turn gives Step 4 left. Choice D is correct.']
+};
+
+function lessonFor(q: Question): Lesson {
+  return lessons[q.category] || { title: 'Understand the idea', body: 'Read the question carefully. Identify the important information, understand what it asks, and apply the rule that matches the topic.' };
+}
+function tipFor(q: Question): string {
+  return tipsByCategory[q.category] || q.tip || 'Read the question carefully, identify what it asks, and remove choices that do not fit.';
+}
+function stepsFor(q: Question): string[] {
+  return solutionSteps[q.id] || q.explanation.split(/\n+/).filter(Boolean);
 }
 
 export default function Home() {
@@ -45,118 +125,54 @@ export default function Home() {
   const [show, setShow] = useState(false);
   const [ai, setAi] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
-
   const current = items[index];
   const score = items.reduce((n, q) => n + (answers[q.id] === q.answer ? 1 : 0), 0);
-  const filtered = useMemo(
-    () => questions.filter(q => (subject === 'All' || q.subject === subject) && (difficulty === 'All' || q.difficulty === difficulty)),
-    [subject, difficulty]
-  );
+  const filtered = useMemo(() => questions.filter(q => (subject === 'All' || q.subject === subject) && (difficulty === 'All' || q.difficulty === difficulty)), [subject, difficulty]);
 
   function start() {
     const pool = filtered.length ? filtered : questions;
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
     setItems(shuffled.slice(0, Math.min(count, shuffled.length)));
-    setAnswers({});
-    setIndex(0);
-    setShow(false);
-    setMode('exam');
+    setAnswers({}); setIndex(0); setShow(false); setMode('exam');
   }
-
   function pick(n: number) {
     if (!current) return;
     setAnswers(a => ({ ...a, [current.id]: n }));
     if (check === 'instant') setShow(true);
   }
-
   function next() {
-    if (index < items.length - 1) {
-      setIndex(i => i + 1);
-      setShow(false);
-    } else {
-      setMode('result');
-    }
+    if (index < items.length - 1) { setIndex(i => i + 1); setShow(false); }
+    else setMode('result');
   }
-
   async function askAI() {
-    setAiBusy(true);
-    setAi('');
+    setAiBusy(true); setAi('');
     try {
-      const r = await fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: 'Teach me the following CSC reviewer topic: ' + (subject === 'All' ? 'Civil Service Exam Professional Level' : subject) + '. Include a simple explanation, a practical example, and numbered step-by-step solving tips.' })
-      });
-      const d = await r.json();
-      setAi(d.text || d.error || 'No response.');
-    } catch {
-      setAi('Could not connect. Please try again.');
-    } finally {
-      setAiBusy(false);
-    }
+      const r = await fetch('/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: 'Teach me the following CSC reviewer topic: ' + (subject === 'All' ? 'Civil Service Exam Professional Level' : subject) + '. Explain from zero in very simple words. Define important terms, give practical examples, and show numbered steps. For English and Filipino grammar, teach parts of speech such as noun, pronoun, verb, adjective, adverb, preposition, and conjunction.' }) });
+      const d = await r.json(); setAi(d.text || d.error || 'No response.');
+    } catch { setAi('Could not connect. Please try again.'); }
+    finally { setAiBusy(false); }
   }
 
   return (
     <main className="shell">
-      <header className="top">
-        <div className="brand"><span className="brandmark">C</span><div><b>CSC READY</b><small>PROFESSIONAL LEVEL REVIEWER</small></div></div>
-        <span className="pill">YOUR DAILY REVIEW</span>
-      </header>
-
+      <header className="top"><div className="brand"><span className="brandmark">C</span><div><b>CSC READY</b><small>PROFESSIONAL LEVEL REVIEWER</small></div></div><span className="pill">YOUR DAILY REVIEW</span></header>
       {mode === 'home' && <>
-        <section className="hero">
-          <div className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div>
-          <h1>Prepare with purpose.<br /><em>Pass with confidence.</em></h1>
-          <p>A simple, guided reviewer for the Civil Service Exam – Professional Level. Practice at your pace and learn from every answer.</p>
-          <div className="heroactions"><button className="primary" onClick={start}>Start practice <span>→</span></button><span className="muted">No question generation needed to begin.</span></div>
-          <div className="stats"><div><b>{questions.length}</b><small>STARTER QUESTIONS</small></div><div><b>4</b><small>MAIN SUBJECTS</small></div><div><b>150</b><small>FULL MOCK EXAM</small></div></div>
-        </section>
-
-        <section className="panel">
-          <div className="sectionhead"><div><div className="eyebrow">MAKE IT YOURS</div><h2>Set up your session</h2></div><span className="step">01 / 02</span></div>
-          <div className="settings">
-            <label>Subject<select value={subject} onChange={e => setSubject(e.target.value)}><option>All</option>{categories.map(c => <option key={c.subject}>{c.subject}</option>)}</select></label>
-            <label>Difficulty<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>All</option><option>Easy</option><option>Moderate</option><option>Hard</option></select></label>
-            <label>Questions<select value={count} onChange={e => setCount(Number(e.target.value))}><option value="10">10 questions</option><option value="20">20 questions</option><option value="30">30 questions</option><option value="150">150 questions (full mock)</option></select></label>
-          </div>
-          <div className="options">
-            <label className="toggle"><input type="checkbox" checked={tips} onChange={e => setTips(e.target.checked)} /><span className="switch" /><span><b>Tips & Tricks</b><small>Show a helpful solving tip with each question</small></span></label>
-            <div className="checkmode"><b>Check answers</b><div><label><input type="radio" checked={check === 'after'} onChange={() => setCheck('after')} /> After the exam</label><label><input type="radio" checked={check === 'instant'} onChange={() => setCheck('instant')} /> Immediately</label></div></div>
-          </div>
-          <button className="primary full" onClick={start}>Begin session <span>→</span></button>
-        </section>
-
-        <section className="bottomgrid">
-          <div className="panel subjects"><div className="eyebrow">WHAT YOU'LL REVIEW</div><h2>Four areas. One goal.</h2>{categories.map((c, i) => <div className="subjectrow" key={c.subject}><span className="subjectnum">0{i + 1}</span><div><b>{c.subject}</b><small>{c.items.join(' · ')}</small></div></div>)}</div>
-          <div className="panel tutor"><div className="eyebrow">NEED A LITTLE HELP?</div><h2>Learn it step by step.</h2><p>Ask the AI tutor to explain a topic in plain language, with examples and a simple solving method.</p><button className="secondary" onClick={askAI} disabled={aiBusy}>{aiBusy ? 'Preparing explanation…' : 'Explain a topic →'}</button>{ai && <div className="airesult">{ai}</div>}</div>
-        </section>
+        <section className="hero"><div className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h1>Prepare with purpose.<br /><em>Pass with confidence.</em></h1><p>A simple, guided reviewer for the Civil Service Exam – Professional Level. Practice at your pace and learn from every answer.</p><div className="heroactions"><button className="primary" onClick={start}>Start practice <span>→</span></button><span className="muted">No question generation needed to begin.</span></div><div className="stats"><div><b>{questions.length}</b><small>STARTER QUESTIONS</small></div><div><b>4</b><small>MAIN SUBJECTS</small></div><div><b>150</b><small>FULL MOCK EXAM</small></div></div></section>
+        <section className="panel"><div className="sectionhead"><div><div className="eyebrow">MAKE IT YOURS</div><h2>Set up your session</h2></div><span className="step">01 / 02</span></div><div className="settings">
+          <label>Subject<select value={subject} onChange={e => setSubject(e.target.value)}><option>All</option>{categories.map(c => <option key={c.subject}>{c.subject}</option>)}</select></label>
+          <label>Difficulty<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>All</option><option>Easy</option><option>Moderate</option><option>Hard</option></select></label>
+          <label>Questions<select value={count} onChange={e => setCount(Number(e.target.value))}><option value="10">10 questions</option><option value="20">20 questions</option><option value="30">30 questions</option><option value="150">150 questions (full mock)</option></select></label>
+        </div><div className="options"><label className="toggle"><input type="checkbox" checked={tips} onChange={e => setTips(e.target.checked)} /><span className="switch" /><span><b>Tips & Tricks</b><small>Show a helpful solving tip with each question</small></span></label><div className="checkmode"><b>Check answers</b><div><label><input type="radio" checked={check === 'after'} onChange={() => setCheck('after')} /> After the exam</label><label><input type="radio" checked={check === 'instant'} onChange={() => setCheck('instant')} /> Immediately</label></div></div></div><button className="primary full" onClick={start}>Begin session <span>→</span></button></section>
+        <section className="bottomgrid"><div className="panel subjects"><div className="eyebrow">WHAT YOU'LL REVIEW</div><h2>Four areas. One goal.</h2>{categories.map((c, i) => <div className="subjectrow" key={c.subject}><span className="subjectnum">0{i + 1}</span><div><b>{c.subject}</b><small>{c.items.join(' · ')}</small></div></div>)}</div><div className="panel tutor"><div className="eyebrow">NEED A LITTLE HELP?</div><h2>Learn it step by step.</h2><p>Ask the AI tutor to explain a topic from the beginning, with simple definitions, examples, and a solving method.</p><button className="secondary" onClick={askAI} disabled={aiBusy}>{aiBusy ? 'Preparing explanation…' : 'Explain a topic →'}</button>{ai && <div className="airesult">{ai}</div>}</div></section>
+        <section className="panel grammar-panel"><div className="eyebrow">QUICK GRAMMAR REFRESHER</div><h2>Basic English words you may have forgotten</h2><p className="grammar-intro">These are called parts of speech. Each type of word has a different job in a sentence.</p><div className="grammar-grid">{grammarBasics.map(([name, meaning, examples]) => <div className="grammar-card" key={name}><b>{name}</b><p>{meaning}</p><small>Examples: {examples}</small></div>)}</div><div className="grammar-example"><b>See the difference:</b><p>Alex <u>runs</u> quickly.</p><small>Alex = noun (person) · runs = verb (action) · quickly = adverb (how he runs)</small></div></section>
         <p className="footnote">Practice questions are original study materials, not official or leaked CSC examination questions. Starter bank currently contains {questions.length} questions.</p>
       </>}
-
-      {mode === 'exam' && current && <section className="exam">
-        <div className="examtop"><button className="back" onClick={() => setMode('home')}>← Exit session</button><span className="pill">{current.subject}</span></div>
-        <div className="progresslabel"><span>QUESTION {index + 1} OF {items.length}</span><span>{Math.round((index + 1) / items.length * 100)}%</span></div>
-        <div className="progress"><i style={{ width: `${(index + 1) / items.length * 100}%` }} /></div>
-        <div className="qmeta"><span>{current.category}</span><span className="difficulty">{current.difficulty}</span></div>
-        <h1 className="question">{current.question}</h1>
-        <div className="choices">{current.choices.map((c, n) => <button key={n} className={`choice ${answers[current.id] === n ? 'selected' : ''} ${show && n === current.answer ? 'correct' : ''} ${show && answers[current.id] === n && n !== current.answer ? 'wrong' : ''}`} onClick={() => pick(n)}><span>{String.fromCharCode(65 + n)}</span>{c}</button>)}</div>
-
-        {tips && <section className="learningbox tipbox"><div className="learningheading"><b>TIP — HOW TO APPROACH IT</b><span>STRATEGY</span></div><p>{current.tip}</p></section>}
-        <section className="learningbox learnbox"><div className="learningheading"><b>LEARN — WHAT YOU NEED TO KNOW</b><span>CONCEPT</span></div><p>{learnFor(current)}</p></section>
-        {show && <section className="learningbox solutionbox"><div className="learningheading"><b>SOLUTION — WHY THIS IS THE ANSWER</b><span>{answers[current.id] === current.answer ? 'CORRECT' : 'REVIEW'}</span></div><p className="answerline">{answers[current.id] === current.answer ? 'Correct answer!' : `Correct answer: ${String.fromCharCode(65 + current.answer)}. ${current.choices[current.answer]}`}</p><p>{current.explanation}</p></section>}
-
-        <div className="examnav"><span>{Object.keys(answers).length} answered</span><button className="primary" disabled={answers[current.id] === undefined} onClick={() => check === 'instant' && !show ? setShow(true) : next()}>{check === 'instant' && !show ? 'Check answer' : index === items.length - 1 ? 'Finish session' : 'Next question →'}</button></div>
-      </section>}
-
-      {mode === 'result' && <section className="panel result">
-        <div className="eyebrow">SESSION COMPLETE</div>
-        <h1>Good work.<br /><em>Keep building momentum.</em></h1>
-        <div className="score"><b>{score}</b><span>/ {items.length}</span></div>
-        <p>You answered {score} correctly out of {items.length} questions ({Math.round(score / items.length * 100)}%).</p>
-        <div className="resultactions"><button className="primary" onClick={() => { setMode('home'); setSubject('All'); }}>Back to home</button><button className="secondary" onClick={start}>Try another session</button></div>
-        {check === 'after' && <div className="reviewsection"><div className="eyebrow">LEARN FROM EVERY QUESTION</div><h2>Answer review</h2>{items.map((q, i) => <article className="reviewcard" key={q.id}><div className="reviewmeta">QUESTION {i + 1} · {q.category}</div><h3>{q.question}</h3><p className="reviewanswer">Your answer: {answers[q.id] === undefined ? 'Not answered' : `${String.fromCharCode(65 + answers[q.id])}. ${q.choices[answers[q.id]]}`}</p><p className="reviewanswer">Correct answer: {String.fromCharCode(65 + q.answer)}. {q.choices[q.answer]}</p>{tips && <div className="reviewpart"><b>TIP — HOW TO APPROACH IT</b><p>{q.tip}</p></div>}<div className="reviewpart"><b>LEARN — WHAT YOU NEED TO KNOW</b><p>{learnFor(q)}</p></div><div className="reviewpart"><b>SOLUTION — WHY THIS IS THE ANSWER</b><p>{q.explanation}</p></div></article>)}</div>}
-      </section>}
-
+      {mode === 'exam' && current && <section className="exam"><div className="examtop"><button className="back" onClick={() => setMode('home')}>← Exit session</button><span className="pill">{current.subject}</span></div><div className="progresslabel"><span>QUESTION {index + 1} OF {items.length}</span><span>{Math.round((index + 1) / items.length * 100)}%</span></div><div className="progress"><i style={{ width: `${(index + 1) / items.length * 100}%` }} /></div><div className="qmeta"><span>{current.category}</span><span className="difficulty">{current.difficulty}</span></div><h1 className="question">{current.question}</h1><div className="choices">{current.choices.map((c, n) => <button key={n} className={`choice ${answers[current.id] === n ? 'selected' : ''} ${show && n === current.answer ? 'correct' : ''} ${show && answers[current.id] === n && n !== current.answer ? 'wrong' : ''}`} onClick={() => pick(n)}><span>{String.fromCharCode(65 + n)}</span>{c}</button>)}</div>
+        {tips && <section className="learningbox tipbox"><div className="learningheading"><b>TIP — HOW TO APPROACH IT</b><span>STRATEGY</span></div><p>{tipFor(current)}</p></section>}
+        <section className="learningbox learnbox"><div className="learningheading"><b>LEARN — WHAT YOU NEED TO KNOW</b><span>BEGINNER LESSON</span></div><h3>{lessonFor(current).title}</h3><p>{lessonFor(current).body}</p>{lessonFor(current).example && <div className="lesson-example"><b>Example</b><p>{lessonFor(current).example}</p></div>}{lessonFor(current).remember && <p className="remember-line"><strong>Remember:</strong> {lessonFor(current).remember}</p>}</section>
+        {show && <section className="learningbox solutionbox"><div className="learningheading"><b>SOLUTION — WHY THIS IS THE ANSWER</b><span>{answers[current.id] === current.answer ? 'CORRECT' : 'REVIEW'}</span></div><p className="answerline">{answers[current.id] === current.answer ? 'Correct answer!' : `Correct answer: ${String.fromCharCode(65 + current.answer)}. ${current.choices[current.answer]}`}</p><ol className="solution-steps">{stepsFor(current).map((step, i) => <li key={i}>{step}</li>)}</ol></section>}
+        <div className="examnav"><span>{Object.keys(answers).length} answered</span><button className="primary" disabled={answers[current.id] === undefined} onClick={() => check === 'instant' && !show ? setShow(true) : next()}>{check === 'instant' && !show ? 'Check answer' : index === items.length - 1 ? 'Finish session' : 'Next question →'}</button></div></section>}
+      {mode === 'result' && <section className="panel result"><div className="eyebrow">SESSION COMPLETE</div><h1>Good work.<br /><em>Keep building momentum.</em></h1><div className="score"><b>{score}</b><span>/ {items.length}</span></div><p>You answered {score} correctly out of {items.length} questions ({Math.round(score / items.length * 100)}%).</p><div className="resultactions"><button className="primary" onClick={() => { setMode('home'); setSubject('All'); }}>Back to home</button><button className="secondary" onClick={start}>Try another session</button></div>{check === 'after' && <div className="reviewsection"><div className="eyebrow">LEARN FROM EVERY QUESTION</div><h2>Answer review</h2>{items.map((q, i) => <article className="reviewcard" key={q.id}><div className="reviewmeta">QUESTION {i + 1} · {q.category}</div><h3>{q.question}</h3><p className="reviewanswer">Your answer: {answers[q.id] === undefined ? 'Not answered' : `${String.fromCharCode(65 + answers[q.id])}. ${q.choices[answers[q.id]]}`}</p><p className="reviewanswer">Correct answer: {String.fromCharCode(65 + q.answer)}. {q.choices[q.answer]}</p>{tips && <div className="reviewpart"><b>TIP — HOW TO APPROACH IT</b><p>{tipFor(q)}</p></div>}<div className="reviewpart"><b>LEARN — WHAT YOU NEED TO KNOW</b><h4>{lessonFor(q).title}</h4><p>{lessonFor(q).body}</p>{lessonFor(q).example && <p className="review-example">Example: {lessonFor(q).example}</p>}</div><div className="reviewpart"><b>SOLUTION — WHY THIS IS THE ANSWER</b><ol className="solution-steps">{stepsFor(q).map((step, j) => <li key={j}>{step}</li>)}</ol></div></article>)}</div>}</section>}
       <footer>CSC READY <span>·</span> Study consistently. Improve steadily.</footer>
     </main>
   );
