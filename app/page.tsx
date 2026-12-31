@@ -114,33 +114,61 @@ function stepsFor(q: Question): string[] {
   return solutionSteps[q.id] || q.explanation.split(/(?<=[.!?])\s+/).filter(Boolean);
 }
 function shortcutGuideFor(q: Question): string | null {
-  if (q.category === 'Word Problems and Operations') return 'Before calculating, estimate the size of the answer. Look for a way to simplify the numbers or cancel common factors.';
-  if (q.category === 'Data Sufficiency') return 'Use a quick test value when possible. Check whether the statement gives one definite result or still allows different results.';
-  if (['Synonyms','Antonyms','Kasingkahulugan','Kasalungat'].includes(q.category)) return 'Cover the choices and think of a simple meaning first. Then compare the choices with your own meaning.';
-  if (q.category === 'Reading Comprehension') return 'Read the question first, then scan the passage for its key words. Return to the full sentence before deciding.';
-  if (q.category === 'Inductive Reasoning') return 'Instead of staring at the whole sequence, write the changes between neighboring numbers or letters.';
-  if (q.category === 'Abstract Reasoning') return 'Compare just one feature at a time. Ignore details that stay unchanged and focus on what moves or changes.';
-  if (q.category === 'Alphabetizing') return 'Compare only the first point where two words differ. You do not need to reread the whole word.';
-  if (['Identifying Errors','Correct Usage','Wastong Gamit','Pagkilala sa mga Mali'].includes(q.category)) return 'Check one grammar feature at a time: subject and verb first, then tense, pronouns, and word choice.';
-  if (['Single-Word Analogy','Double-Word Analogy'].includes(q.category)) return 'Describe the connection in the first pair using a short phrase. Reuse that same relationship to test the other pair.';
-  if (['Paragraph Development','Mga Kawikaan','Philippine Constitution'].includes(q.category)) return 'Reduce the question to its main idea. Ignore choices that are too broad, too narrow, or unrelated.';
-  return 'Look for a simple rule or pattern before doing lengthy calculations. Check whether the same idea works across the whole question.';
+  const text = q.question.toLowerCase();
+  const tip = q.tip.toLowerCase();
+
+  if (q.category === 'Word Problems and Operations') {
+    if (/percent|discount|markup|mark up|%/.test(text)) return 'Quick clue: convert the percentage into an easy fraction or the percent you will actually pay. Apply each change to the correct price.';
+    if (/\btime\b|\bhours?\b|\bminutes?\b|\bp\.m\.|\ba\.m\./.test(text)) return 'Quick clue: handle hours and minutes separately. Add or subtract the hours first, then work with the minutes and regroup at 60.';
+    if (/speed|distance|travel|kilometers?|km\b/.test(text)) return 'Quick clue: connect distance, speed, and time. Find the amount for one hour first if the speed is constant.';
+    if (/ratio|servings?|recipe|per person|each person/.test(text)) return 'Quick clue: find the amount for one unit or one person, then scale it to the required amount.';
+    if (/fraction|\d+\/\d+/.test(text)) return 'Quick clue: compare the fractions and identify what fraction of the whole the change represents before calculating.';
+    if (/costs?|price|₱|earn|salary|wage|\bper\b/.test(text)) return 'Quick clue: identify the unit rate first (per item, hour, or unit), then multiply or divide to match what is being asked.';
+    return 'Quick clue: identify what is given and what is being asked. Reduce the calculation to one small step at a time, then estimate to check your result.';
+  }
+  if (q.category === 'Data Sufficiency') return 'Quick clue: test Statement 1 by itself, then Statement 2 by itself. Ask whether each gives one definite answer; combine them only if neither is enough.';
+  if (['Synonyms','Antonyms','Kasingkahulugan','Kasalungat'].includes(q.category)) return 'Quick clue: use the sentence or situation to explain the target word in simple language before checking the choices. For opposites, reverse that meaning.';
+  if (q.category === 'Reading Comprehension') return 'Quick clue: identify what the question asks (main idea, detail, or inference). Scan for the related line, then read the surrounding sentence to confirm.';
+  if (q.category === 'Inductive Reasoning') {
+    if (/letter|alphabet|[a-z],/.test(text)) return 'Quick clue: turn letters into alphabet numbers (A=1 to Z=26), then compare the jumps between positions.';
+    if (/multiply|multipl|product|×/.test(tip) || /\d+,\s*\d+,\s*\d+/.test(text)) return 'Quick clue: check the differences first. If the gaps do not form a pattern, test whether each term is multiplied by a changing number.';
+    return 'Quick clue: write the change between each pair of neighboring terms. Check whether the gaps repeat or grow in a regular way.';
+  }
+  if (q.category === 'Abstract Reasoning') return 'Quick clue: compare one feature at a time—shape, count, direction, rotation, shading, or position. Look for the feature that changes consistently.';
+  if (q.category === 'Alphabetizing') return 'Quick clue: compare words from left to right. Stop at the first different letter; if one word ends first, the shorter word comes first.';
+  if (['Identifying Errors','Correct Usage','Wastong Gamit','Pagkilala sa mga Mali'].includes(q.category)) return 'Quick clue: locate the subject and verb first. Then check tense, pronoun agreement, and word choice one at a time.';
+  if (['Single-Word Analogy','Double-Word Analogy'].includes(q.category)) return 'Quick clue: describe the first pair with a short relationship (creates, measures, part of, works at, or grows into). Test the same relationship on the second pair.';
+  if (q.category === 'Paragraph Development') return 'Quick clue: identify the sentence’s job. An opening introduces the main idea, a supporting sentence explains it, and a conclusion wraps it up.';
+  if (q.category === 'Mga Kawikaan') return 'Quick clue: translate the saying into a simple everyday lesson. Do not interpret the words only in their literal sense.';
+  if (q.category === 'Philippine Constitution') return 'Quick clue: identify the topic being tested—right, State policy, government branch, or constitutional body—then recall the matching provision or role.';
+  return q.tip ? 'Quick clue: ' + q.tip : null;
 }
 
 function shortcutFor(q: Question): string | null {
+  const text = q.question.toLowerCase();
   if (q.question.includes('1, 4, 9, 16, 25')) return 'Fast method: recognize the perfect squares: 1², 2², 3², 4², 5². The next is 6² = 36. Spotting the square pattern is faster than calculating every gap.';
-  if (q.category === 'Word Problems and Operations') return 'Estimate the answer first, then simplify the calculation. For percentages, convert common percentages to easy fractions (25% = 1/4; 50% = 1/2). Check the exact result only after narrowing the choices.';
-  if (q.category === 'Data Sufficiency') return 'Test Statement 1 alone and Statement 2 alone. If either gives one definite answer, stop. If not, combine them and solve only for what is asked.';
-  if (['Synonyms','Antonyms','Kasingkahulugan','Kasalungat'].includes(q.category)) return 'Replace the word with a simple meaning, then test each choice in the sentence. For antonyms, reverse the meaning before checking the choices.';
-  if (q.category === 'Reading Comprehension') return 'Use the question’s key word to locate the relevant line. Read that line and the sentence around it; this is usually faster than rereading the entire passage.';
-  if (q.category === 'Inductive Reasoning') return 'Make a difference row (subtract each term from the next). If the gaps do not form a pattern, check multiplication or alternating rules.';
-  if (q.category === 'Abstract Reasoning') return 'Use a fixed scan: count → shape → rotation → shading → position. Stop once one feature explains every step in the pattern.';
-  if (q.category === 'Alphabetizing') return 'Compare words letter by letter only until the first difference. The word with the earlier letter goes first.';
-  if (['Identifying Errors','Correct Usage','Wastong Gamit','Pagkilala sa mga Mali'].includes(q.category)) return 'Scan in a fixed order: subject–verb agreement → verb tense → pronoun agreement → word choice. This avoids rereading randomly.';
-  if (['Single-Word Analogy','Double-Word Analogy'].includes(q.category)) return 'Turn the first pair into a short relationship sentence, then use the same sentence to eliminate mismatched choices.';
+  if (q.category === 'Word Problems and Operations') {
+    if (/percent|discount|markup|mark up|%/.test(text)) return 'Fast method: use a multiplier. For a 20% discount, multiply by 0.80; for a 25% increase, multiply by 1.25. For successive changes, apply each multiplier to the updated amount.';
+    if (/\btime\b|\bhours?\b|\bminutes?\b|\bp\.m\.|\ba\.m\./.test(text)) return 'Fast method: add or subtract hours first, then minutes. Convert every 60 minutes into 1 hour; this avoids converting the whole time into minutes.';
+    if (/speed|distance|travel|kilometers?|km\b/.test(text)) return 'Fast method: use distance = speed × time. Find speed per hour first when it is not already given, then multiply by the required hours.';
+    if (/ratio|servings?|recipe|per person|each person/.test(text)) return 'Fast method: use a unit rate. Divide the known amount by the known number of units, then multiply by the new number of units.';
+    if (/fraction|\d+\/\d+/.test(text)) return 'Fast method: subtract or compare the fractions first. If the difference is one equal part of the whole, multiply that part by the denominator to get the whole.';
+    if (/costs?|price|₱|earn|salary|wage|\bper\b/.test(text)) return 'Fast method: find the cost or amount for one unit, then multiply by the required quantity. Cancel common factors before multiplying when the numbers allow it.';
+    return null;
+  }
+  if (q.category === 'Data Sufficiency') return 'Fast method: test each statement independently and stop when it gives one definite answer. Only combine the statements if neither works alone.';
+  if (['Synonyms','Antonyms','Kasingkahulugan','Kasalungat'].includes(q.category)) return 'Fast method: replace the target word with a short plain-language meaning. Compare choices against that meaning; for an antonym, use its opposite.';
+  if (q.category === 'Reading Comprehension') return 'Fast method: use a key word from the question to locate the relevant sentence. Read just that sentence and its neighbor, then verify that the choice does not add unsupported information.';
+  if (q.category === 'Inductive Reasoning') return 'Fast method: check the difference row first. If it is not regular, check multiplication or alternating patterns. For letters, use alphabet positions instead of counting by eye.';
+  if (q.category === 'Abstract Reasoning') return 'Fast method: scan in a fixed order—count, shape, direction/rotation, shading, then position. Stop when one rule explains every step.';
+  if (q.category === 'Alphabetizing') return 'Fast method: compare only up to the first letter that differs. You do not need to read the rest of the word once the order is decided.';
+  if (['Identifying Errors','Correct Usage','Wastong Gamit','Pagkilala sa mga Mali'].includes(q.category)) return 'Fast method: scan in a fixed order—subject–verb agreement, tense, pronouns, then word choice. This is faster than rereading the sentence without a plan.';
+  if (['Single-Word Analogy','Double-Word Analogy'].includes(q.category)) return 'Fast method: turn the first pair into a short relationship sentence, then test each choice using exactly the same sentence.';
+  if (q.category === 'Paragraph Development') return 'Fast method: identify whether the question asks for an opening, supporting detail, or conclusion. Eliminate sentences that perform the wrong job.';
+  if (q.category === 'Mga Kawikaan') return 'Fast method: state the lesson in one simple sentence, then choose the option that matches that lesson without adding a new idea.';
+  if (q.category === 'Philippine Constitution') return 'Fast method: match the key phrase in the question to the provision, branch, right, or constitutional body being described. Eliminate choices from unrelated articles or institutions.';
   return null;
 }
-
 
 
 type ProgressEntry = { subject: string; category: string; difficulty: string; correct: boolean; timestamp: number };
