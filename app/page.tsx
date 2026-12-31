@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { categories, questions, type Question } from '../lib/questions';
 
 type Mode = 'home' | 'exam' | 'result';
@@ -125,14 +125,32 @@ export default function Home() {
   const [show, setShow] = useState(false);
   const [ai, setAi] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('');
+  const resultSaved = useRef(false);
   const current = items[index];
   const score = items.reduce((n, q) => n + (answers[q.id] === q.answer ? 1 : 0), 0);
   const filtered = useMemo(() => questions.filter(q => (subject === 'All' || q.subject === subject) && (difficulty === 'All' || q.difficulty === difficulty)), [subject, difficulty]);
+
+  useEffect(() => {
+    if (mode !== 'result' || resultSaved.current || items.length === 0) return;
+    resultSaved.current = true;
+    setSaveStatus('Saving your result…');
+    const subjectBreakdown = items.reduce<Record<string, { correct: number; total: number }>>((acc, q) => {
+      if (!acc[q.subject]) acc[q.subject] = { correct: 0, total: 0 };
+      acc[q.subject].total += 1;
+      if (answers[q.id] === q.answer) acc[q.subject].correct += 1;
+      return acc;
+    }, {});
+    fetch('/api/results', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ score, total_questions: items.length, answers, subject_breakdown: subjectBreakdown }) })
+      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Could not save result'); setSaveStatus('Result saved to your study history.'); })
+      .catch(() => setSaveStatus('Result could not be saved. You can still review your answers.'));
+  }, [mode, items, answers, score]);
 
   function start() {
     const pool = filtered.length ? filtered : questions;
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
     setItems(shuffled.slice(0, Math.min(count, shuffled.length)));
+    resultSaved.current = false; setSaveStatus('');
     setAnswers({}); setIndex(0); setShow(false); setMode('exam');
   }
   function pick(n: number) {
@@ -172,7 +190,7 @@ export default function Home() {
         <section className="learningbox learnbox"><div className="learningheading"><b>LEARN — WHAT YOU NEED TO KNOW</b><span>BEGINNER LESSON</span></div><h3>{lessonFor(current).title}</h3><p>{lessonFor(current).body}</p>{lessonFor(current).example && <div className="lesson-example"><b>Example</b><p>{lessonFor(current).example}</p></div>}{lessonFor(current).remember && <p className="remember-line"><strong>Remember:</strong> {lessonFor(current).remember}</p>}</section>
         {show && <section className="learningbox solutionbox"><div className="learningheading"><b>SOLUTION — WHY THIS IS THE ANSWER</b><span>{answers[current.id] === current.answer ? 'CORRECT' : 'REVIEW'}</span></div><p className="answerline">{answers[current.id] === current.answer ? 'Correct answer!' : `Correct answer: ${String.fromCharCode(65 + current.answer)}. ${current.choices[current.answer]}`}</p><ol className="solution-steps">{stepsFor(current).map((step, i) => <li key={i}>{step}</li>)}</ol></section>}
         <div className="examnav"><span>{Object.keys(answers).length} answered</span><button className="primary" disabled={answers[current.id] === undefined} onClick={() => check === 'instant' && !show ? setShow(true) : next()}>{check === 'instant' && !show ? 'Check answer' : index === items.length - 1 ? 'Finish session' : 'Next question →'}</button></div></section>}
-      {mode === 'result' && <section className="panel result"><div className="eyebrow">SESSION COMPLETE</div><h1>Good work.<br /><em>Keep building momentum.</em></h1><div className="score"><b>{score}</b><span>/ {items.length}</span></div><p>You answered {score} correctly out of {items.length} questions ({Math.round(score / items.length * 100)}%).</p><div className="resultactions"><button className="primary" onClick={() => { setMode('home'); setSubject('All'); }}>Back to home</button><button className="secondary" onClick={start}>Try another session</button></div>{check === 'after' && <div className="reviewsection"><div className="eyebrow">LEARN FROM EVERY QUESTION</div><h2>Answer review</h2>{items.map((q, i) => <article className="reviewcard" key={q.id}><div className="reviewmeta">QUESTION {i + 1} · {q.category}</div><h3>{q.question}</h3><p className="reviewanswer">Your answer: {answers[q.id] === undefined ? 'Not answered' : `${String.fromCharCode(65 + answers[q.id])}. ${q.choices[answers[q.id]]}`}</p><p className="reviewanswer">Correct answer: {String.fromCharCode(65 + q.answer)}. {q.choices[q.answer]}</p>{tips && <div className="reviewpart"><b>TIP — HOW TO APPROACH IT</b><p>{tipFor(q)}</p></div>}<div className="reviewpart"><b>LEARN — WHAT YOU NEED TO KNOW</b><h4>{lessonFor(q).title}</h4><p>{lessonFor(q).body}</p>{lessonFor(q).example && <p className="review-example">Example: {lessonFor(q).example}</p>}</div><div className="reviewpart"><b>SOLUTION — WHY THIS IS THE ANSWER</b><ol className="solution-steps">{stepsFor(q).map((step, j) => <li key={j}>{step}</li>)}</ol></div></article>)}</div>}</section>}
+      {mode === 'result' && <section className="panel result"><div className="eyebrow">SESSION COMPLETE</div><h1>Good work.<br /><em>Keep building momentum.</em></h1><div className="score"><b>{score}</b><span>/ {items.length}</span></div><p>You answered {score} correctly out of {items.length} questions ({Math.round(score / items.length * 100)}%).</p>{saveStatus && <p className="muted" role="status">{saveStatus}</p>}<div className="resultactions"><button className="primary" onClick={() => { setMode('home'); setSubject('All'); }}>Back to home</button><button className="secondary" onClick={start}>Try another session</button></div>{check === 'after' && <div className="reviewsection"><div className="eyebrow">LEARN FROM EVERY QUESTION</div><h2>Answer review</h2>{items.map((q, i) => <article className="reviewcard" key={q.id}><div className="reviewmeta">QUESTION {i + 1} · {q.category}</div><h3>{q.question}</h3><p className="reviewanswer">Your answer: {answers[q.id] === undefined ? 'Not answered' : `${String.fromCharCode(65 + answers[q.id])}. ${q.choices[answers[q.id]]}`}</p><p className="reviewanswer">Correct answer: {String.fromCharCode(65 + q.answer)}. {q.choices[q.answer]}</p>{tips && <div className="reviewpart"><b>TIP — HOW TO APPROACH IT</b><p>{tipFor(q)}</p></div>}<div className="reviewpart"><b>LEARN — WHAT YOU NEED TO KNOW</b><h4>{lessonFor(q).title}</h4><p>{lessonFor(q).body}</p>{lessonFor(q).example && <p className="review-example">Example: {lessonFor(q).example}</p>}</div><div className="reviewpart"><b>SOLUTION — WHY THIS IS THE ANSWER</b><ol className="solution-steps">{stepsFor(q).map((step, j) => <li key={j}>{step}</li>)}</ol></div></article>)}</div>}</section>}
       <footer>CSC READY <span>·</span> Study consistently. Improve steadily.</footer>
     </main>
   );
