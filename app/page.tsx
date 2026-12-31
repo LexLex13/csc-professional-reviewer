@@ -127,13 +127,13 @@ function PatternArt({ id, variant = 0, large = false }: { id: string; variant?: 
     return <path d={`M ${x} ${y-r} L ${x+r} ${y} L ${x} ${y+r} L ${x-r} ${y} Z`} {...common}/>;
   };
   if(id==='A201' || id==='A003') {
-    if(large)return <svg className="pattern-art" viewBox="0 0 300 90" role="img" aria-label="Triangle, circle, triangle, circle, triangle, missing shape">{[1,0,1,0,1].map((k,i)=><g key={i}>{symbol(k,28+i*58,42,1.25)}</g>)}<text x="318" y="52" fontSize="28" fill="#1d5944">?</text></svg>;
+    if(large)return <svg className="pattern-art" viewBox="0 0 340 90" role="img" aria-label="Alternating shapes">{(id==='A003'?[0,1,0,1,0]:[1,0,1,0,1]).map((k,i)=><g key={i}>{symbol(k,28+i*58,42,1.25)}</g>)}<text x="318" y="52" fontSize="28" fill="#1d5944">?</text></svg>;
     return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Answer shape">{symbol((id==='A003'?[0,1,2,3]:[2,1,0,3])[variant],60,38,1.2)}</svg>;
   }
   if(id==='A202'||id==='A205'||id==='A004') {
     if(large) {
       const seq=id==='A202'?['↑','→','↓','←','↑']:(id==='A004'?['↑','→','↓']:['→','↓']);
-      return <svg className="pattern-art" viewBox={id==='A202'?"0 0 300 90":"0 0 180 90"} role="img" aria-label="Arrow rotation sequence">{seq.map((v,i)=><text key={i} x={id==='A202'?30+i*55:40+i*75} y="59" textAnchor="middle" fontSize="42" fill="#1d5944">{v}</text>)}<text x={id==='A202'?300:170} y="60" fontSize="26" fill="#1d5944">?</text></svg>;
+      return <svg className="pattern-art" viewBox={id==='A202'?"0 0 330 90":"0 0 180 90"} role="img" aria-label="Arrow rotation sequence">{seq.map((v,i)=><text key={i} x={id==='A202'?30+i*55:40+i*75} y="59" textAnchor="middle" fontSize="42" fill="#1d5944">{v}</text>)}<text x={id==='A202'?300:170} y="60" fontSize="26" fill="#1d5944">?</text></svg>;
     }
     const arrows=id==='A202'?['↑','←','→','↓']:['↑','→','↓','←'];
     return <svg className="pattern-art" viewBox="0 0 100 80" role="img" aria-label="Arrow answer"><text x="50" y="58" textAnchor="middle" fontSize="58" fill="#1d5944">{arrows[variant]}</text></svg>;
@@ -248,7 +248,7 @@ export default function Home() {
 
         <section className="panel progress-panel">
           <div className="sectionhead"><div><div className="eyebrow">YOUR STUDY ANALYTICS</div><h2>Progress tracker</h2></div><button className="secondary reset-progress" onClick={() => { if (window.confirm('Reset all saved study progress on this browser? This cannot be undone.')) { setProgress([]); setResetNotice('Your progress has been reset.'); } }}>Reset progress</button></div>
-          <p className="progress-intro">Your strengths and improvement areas are calculated from your actual answered questions. Harder questions carry slightly more weight, but every attempt counts.</p>
+          <p className="progress-intro">Your strengths and improvement areas are calculated from your actual answered questions. Every answered question counts. The tracker compares your accuracy by subject and topic, and waits for enough attempts before labelling an area strong or weak.</p>
           {progress.length === 0 ? <div className="progress-empty">Complete a practice session to see your accuracy, strongest subjects, weak areas, and recommended next steps.</div> : <>
             <div className="progress-summary">
               <div><b>{progress.length}</b><small>QUESTIONS ATTEMPTED</small></div>
