@@ -11,3 +11,15 @@
 .solutionbox{background:#fbf7ef;border-color:#eee4d2}.solutionbox .learningheading b{color:#8a642d}.solutionbox .answerline{font-weight:700;margin-top:12px}
 .learningbox h3{font:600 17px 'Playfair Display';margin:12px 0 5px}.lesson-example,.grammar-example{margin-top:13px;padding:12px 14px;background:#ffffffb8;border-radius:8px}.lesson-example b,.grammar-example b{font-size:11px;color:var(--green)}.lesson-example p{margin-top:5px}.remember-line{padding-top:10px;border-top:1px solid #dce4e9}.solution-steps{padding-left:22px;margin:12px 0 0}.solution-steps li{font-size:12px;line-height:1.75;padding:3px 0}.reviewsection{text-align:left;margin-top:44px}.reviewsection h2{font:600 27px 'Playfair Display';margin:8px 0 18px}.reviewcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}.reviewmeta{font-size:9px;letter-spacing:1px;color:var(--green);font-weight:700}.reviewcard h3{font:600 18px/1.45 'Playfair Display';margin:10px 0}.reviewanswer{font-size:11px;color:var(--muted);line-height:1.6;margin:5px 0}.reviewpart{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.reviewpart b{color:var(--green);letter-spacing:.7px}.reviewpart h4{font:600 15px 'Playfair Display';margin:9px 0 4px}.review-example{padding:9px;background:var(--paper);border-radius:7px}.grammar-panel{margin-top:18px}.grammar-panel h2{font:600 25px 'Playfair Display';margin:8px 0}.grammar-intro{color:var(--muted);font-size:12px;line-height:1.7}.grammar-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}.grammar-card{padding:13px;border:1px solid var(--line);border-radius:9px;background:#fff}.grammar-card b{font-size:12px;color:var(--green)}.grammar-card p{font-size:11px;line-height:1.6;margin:6px 0}.grammar-card small,.grammar-example small{font-size:10px;color:var(--muted);line-height:1.6}.grammar-example p{font-size:18px;margin:6px 0}.grammar-example u{color:var(--green);text-decoration-thickness:2px;text-underline-offset:4px}
 @media(max-width:700px){.learningbox{padding:14px}.learningheading{align-items:flex-start}.reviewcard{padding:15px}.grammar-grid{grid-template-columns:1fr}}
+
+
+/* Team Lyqa-inspired study guidance */
+.lyqa-panel { margin-top: 22px; }
+.lyqa-panel > p { color: var(--muted, #667085); line-height: 1.65; }
+.lyqa-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.lyqa-points > div { border: 1px solid var(--line, #e7e9ee); border-radius: 14px; padding: 14px; background: rgba(255,255,255,.55); }
+.lyqa-points b { display: block; margin-bottom: 6px; }
+.lyqa-points small { display: block; color: var(--muted, #667085); line-height: 1.55; }
+.lyqa-links { font-size: .9rem; }
+.lyqa-links a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) { .lyqa-points { grid-template-columns: 1fr; } }
