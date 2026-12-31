@@ -113,6 +113,42 @@ function stepsFor(q: Question): string[] {
   return solutionSteps[q.id] || q.explanation.split(/(?<=[.!?])\s+/).filter(Boolean);
 }
 
+
+type ProgressEntry = { subject: string; category: string; difficulty: string; correct: boolean; timestamp: number };
+const PROGRESS_KEY = 'csc-ready-progress-v1';
+
+function PatternArt({ id, variant = 0, large = false }: { id: string; variant?: number; large?: boolean }) {
+  const size = large ? 280 : 112;
+  const common = { fill: 'none', stroke: '#1d5944', strokeWidth: 3, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const shape = (kind: number, x: number, y: number, scale = 1) => {
+    const r = 12 * scale;
+    if (kind % 4 === 0) return <circle cx={x} cy={y} r={r} {...common} />;
+    if (kind % 4 === 1) return <path d={`M ${x} ${y-r} L ${x+r} ${y+r} L ${x-r} ${y+r} Z`} {...common} />;
+    if (kind % 4 === 2) return <rect x={x-r} y={y-r} width={r*2} height={r*2} {...common} />;
+    return <path d={`M ${x} ${y-r} L ${x+r} ${y} L ${x} ${y+r} L ${x-r} ${y} Z`} {...common} />;
+  };
+  if (id === 'A202' || id === 'A205') {
+    const dirs = ['↑','→','↓','←'];
+    const val = id === 'A202' ? (variant % 4) : ([1,3,2,0][variant % 4]);
+    return <svg className="pattern-art" viewBox="0 0 100 80" role="img" aria-label="Direction arrow pattern"><text x="50" y="57" textAnchor="middle" fontSize="58" fill="#1d5944">{dirs[val]}</text></svg>;
+  }
+  if (id === 'A203') {
+    const count = [1,2,4,5][variant % 4];
+    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label={`${count} circles`}>{Array.from({length:count},(_,i)=><circle key={i} cx={18+(i%5)*21} cy={25+Math.floor(i/5)*25} r="7" fill="#1d5944" />)}</svg>;
+  }
+  if (id === 'A206') {
+    const filled = variant % 2 === 0;
+    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Two square pattern"><rect x="35" y="24" width="25" height="25" fill={filled ? '#1d5944' : 'white'} stroke="#1d5944" strokeWidth="2"/><rect x="65" y="24" width="25" height="25" fill={filled ? 'white' : '#1d5944'} stroke="#1d5944" strokeWidth="2"/></svg>;
+  }
+  if (id === 'A204') {
+    const pairs = ['AB','DE','GH','JK','MN'];
+    return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Letter pair"><text x="60" y="52" textAnchor="middle" fontSize="34" fontWeight="700" fill="#1d5944">{pairs[variant % pairs.length]}</text></svg>;
+  }
+  const kinds = id === 'A201' ? [0,1,0,1,0,1] : [0,1,2,3];
+  const kind = id === 'A201' ? kinds[variant % kinds.length] : kinds[variant % kinds.length];
+  return <svg className="pattern-art" viewBox="0 0 120 76" role="img" aria-label="Abstract shape">{shape(kind,60,38,1.15)}</svg>;
+}
+
 export default function Home() {
   const [mode, setMode] = useState<Mode>('home');
   const [tips, setTips] = useState(true);
@@ -127,6 +163,20 @@ export default function Home() {
   const [ai, setAi] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
+  const [progress, setProgress] = useState<ProgressEntry[]>([]);
+  const [progressReady, setProgressReady] = useState(false);
+  const [resetNotice, setResetNotice] = useState('');
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PROGRESS_KEY);
+      if (saved) setProgress(JSON.parse(saved) as ProgressEntry[]);
+    } catch { setProgress([]); }
+    setProgressReady(true);
+  }, []);
+  useEffect(() => {
+    if (progressReady) localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  }, [progress, progressReady]);
+
   const resultSaved = useRef(false);
   const current = items[index];
   const score = items.reduce((n, q) => n + (answers[q.id] === q.answer ? 1 : 0), 0);
@@ -136,6 +186,11 @@ export default function Home() {
     if (mode !== 'result' || resultSaved.current || items.length === 0) return;
     resultSaved.current = true;
     setSaveStatus('Saving your result…');
+    setProgress(previous => [...previous, ...items.map(q => ({
+      subject: q.subject, category: q.category, difficulty: q.difficulty,
+      correct: answers[q.id] === q.answer, timestamp: Date.now()
+    }))]);
+
     const subjectBreakdown = items.reduce<Record<string, { correct: number; total: number }>>((acc, q) => {
       if (!acc[q.subject]) acc[q.subject] = { correct: 0, total: 0 };
       acc[q.subject].total += 1;
@@ -182,12 +237,41 @@ export default function Home() {
           <label>Difficulty<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>All</option><option>Easy</option><option>Moderate</option><option>Hard</option></select></label>
           <label>Questions<select value={count} onChange={e => setCount(Number(e.target.value))}><option value="10">10 questions</option><option value="20">20 questions</option><option value="30">30 questions</option><option value={questions.length}>{questions.length} questions (all available)</option><option value="150" disabled>150 questions (not loaded yet)</option></select></label>
         </div><div className="options"><label className="toggle"><input type="checkbox" checked={tips} onChange={e => setTips(e.target.checked)} /><span className="switch" /><span><b>Tips & Tricks</b><small>Show a helpful solving tip with each question</small></span></label><div className="checkmode"><b>Check answers</b><div><label><input type="radio" checked={check === 'after'} onChange={() => setCheck('after')} /> After the exam</label><label><input type="radio" checked={check === 'instant'} onChange={() => setCheck('instant')} /> Immediately</label></div></div></div><button className="primary full" onClick={start}>Begin session <span>→</span></button></section>
+
+        <section className="panel progress-panel">
+          <div className="sectionhead"><div><div className="eyebrow">YOUR STUDY ANALYTICS</div><h2>Progress tracker</h2></div><button className="secondary reset-progress" onClick={() => { if (window.confirm('Reset all saved study progress on this browser? This cannot be undone.')) { setProgress([]); setResetNotice('Your progress has been reset.'); } }}>Reset progress</button></div>
+          <p className="progress-intro">Your strengths and improvement areas are calculated from your actual answered questions. Harder questions carry slightly more weight, but every attempt counts.</p>
+          {progress.length === 0 ? <div className="progress-empty">Complete a practice session to see your accuracy, strongest subjects, weak areas, and recommended next steps.</div> : <>
+            <div className="progress-summary">
+              <div><b>{progress.length}</b><small>QUESTIONS ATTEMPTED</small></div>
+              <div><b>{Math.round(progress.filter(p=>p.correct).length/progress.length*100)}%</b><small>OVERALL ACCURACY</small></div>
+              <div><b>{new Set(progress.map(p=>p.category)).size}</b><small>TOPICS PRACTICED</small></div>
+            </div>
+            <div className="progress-list">{categories.map(c => {
+              const rows=progress.filter(p=>p.subject===c.subject);
+              const correct=rows.filter(p=>p.correct).length;
+              const pct=rows.length ? Math.round(correct/rows.length*100) : 0;
+              const label=!rows.length?'Not enough data':rows.length<5?'Building data':pct>=80?'Strong':pct>=60?'Developing':'Needs practice';
+              return <div className="progress-row" key={c.subject}><div className="progress-row-head"><b>{c.subject}</b><span>{rows.length ? `${pct}% · ${label} · ${rows.length} attempted` : 'Not attempted yet'}</span></div><div className="progress-track"><i style={{width:`${pct}%`}} /></div></div>;
+            })}</div>
+            <div className="progress-advice"><b>What to improve next</b><ul>{(() => {
+              const cats = Array.from(new Set(progress.map(p=>p.category))).map(category => {
+                const rows=progress.filter(p=>p.category===category);
+                const weighted=rows.reduce((sum,p)=>sum+(p.correct?1:0),0)/rows.length;
+                const difficultyRows=rows.filter(p=>p.difficulty==='Hard');
+                return {category,rows:rows.length,accuracy:weighted,hard:difficultyRows.length,subject:rows[0].subject};
+              }).filter(x=>x.rows>=2).sort((a,b)=>a.accuracy-b.accuracy);
+              return cats.length ? cats.slice(0,3).map(x=><li key={x.category}><strong>{x.category}</strong>: {Math.round(x.accuracy*100)}% accuracy across {x.rows} attempts. {x.accuracy<.6?'Review the lesson, then retry similar questions.':'Keep practicing to make this skill consistent.'}</li>) : <li>Answer at least two questions in a topic to receive a more reliable recommendation.</li>;
+            })()}</ul><small>Guidance is based on your results and question difficulty—not an AI guess. A topic is only labelled strong or weak after enough attempts.</small></div>
+          </>}
+          {resetNotice && <p className="reset-notice" role="status">{resetNotice}</p>}
+        </section>
         <section className="bottomgrid"><div className="panel subjects"><div className="eyebrow">WHAT YOU'LL REVIEW</div><h2>Four areas. One goal.</h2>{categories.map((c, i) => <div className="subjectrow" key={c.subject}><span className="subjectnum">0{i + 1}</span><div><b>{c.subject}</b><small>{c.items.join(' · ')}</small></div></div>)}</div><div className="panel tutor"><div className="eyebrow">NEED A LITTLE HELP?</div><h2>Learn it step by step.</h2><p>Ask the AI tutor to explain a topic from the beginning, with simple definitions, examples, and a solving method.</p><button className="secondary" onClick={askAI} disabled={aiBusy}>{aiBusy ? 'Preparing explanation…' : 'Explain a topic →'}</button>{ai && <div className="airesult">{ai}</div>}</div></section>
         <section className="panel lyqa-panel"><div className="eyebrow">SMARTER STUDY METHOD</div><h2>Learn the way Team Lyqa teaches.</h2><p>These practice tips are adapted in our own words from Team Lyqa’s public Civil Service review outline and test-preparation lessons.</p><div className="lyqa-points"><div><b>1. Translate the problem</b><small>Put word problems into simple everyday language first (“Tagalize it!”), then identify what is given and what is being asked.</small></div><div><b>2. Find the shortcut only after the rule</b><small>Learn the basic method, then use number patterns, fractions, percentages, ratios, or unit rates to solve faster.</small></div><div><b>3. Diagnose your weak topics</b><small>Practice, check your mistakes, and spend more time on the topics that slow you down.</small></div><div><b>4. Build speed gradually</b><small>Understand the solution first. Then repeat similar questions and practice managing your time.</small></div></div><p className="lyqa-links"><a href="https://teamlyqa.com/category/test-tips/" target="_blank" rel="noreferrer">Team Lyqa test-preparation tips ↗</a><span> · </span><a href="https://teamlyqa.com/wp-content/uploads/2018/06/Study-Guide-2025-1.pdf" target="_blank" rel="noreferrer">Team Lyqa review outline ↗</a></p></section>
         <section className="panel grammar-panel"><div className="eyebrow">QUICK GRAMMAR REFRESHER</div><h2>Basic English words you may have forgotten</h2><p className="grammar-intro">These are called parts of speech. Each type of word has a different job in a sentence.</p><div className="grammar-grid">{grammarBasics.map(([name, meaning, examples]) => <div className="grammar-card" key={name}><b>{name}</b><p>{meaning}</p><small>Examples: {examples}</small></div>)}</div><div className="grammar-example"><b>See the difference:</b><p>Alex <u>runs</u> quickly.</p><small>Alex = noun (person) · runs = verb (action) · quickly = adverb (how he runs)</small></div></section>
         <p className="footnote">This bank combines practice questions adapted from your uploaded reviewer with original practice items. It currently contains {questions.length} questions.</p>
       </>}
-      {mode === 'exam' && current && <section className="exam"><div className="examtop"><button className="back" onClick={() => setMode('home')}>← Exit session</button><span className="pill">{current.subject}</span></div><div className="progresslabel"><span>QUESTION {index + 1} OF {items.length}</span><span>{Math.round((index + 1) / items.length * 100)}%</span></div><div className="progress"><i style={{ width: `${(index + 1) / items.length * 100}%` }} /></div><div className="qmeta"><span>{current.category}</span><span className="difficulty">{current.difficulty}</span></div><h1 className="question">{current.question}</h1><div className="choices">{current.choices.map((c, n) => <button key={n} className={`choice ${answers[current.id] === n ? 'selected' : ''} ${show && n === current.answer ? 'correct' : ''} ${show && answers[current.id] === n && n !== current.answer ? 'wrong' : ''}`} onClick={() => pick(n)}><span>{String.fromCharCode(65 + n)}</span>{c}</button>)}</div>
+      {mode === 'exam' && current && <section className="exam"><div className="examtop"><button className="back" onClick={() => setMode('home')}>← Exit session</button><span className="pill">{current.subject}</span></div><div className="progresslabel"><span>QUESTION {index + 1} OF {items.length}</span><span>{Math.round((index + 1) / items.length * 100)}%</span></div><div className="progress"><i style={{ width: `${(index + 1) / items.length * 100}%` }} /></div><div className="qmeta"><span>{current.category}</span><span className="difficulty">{current.difficulty}</span></div>{current.category === 'Abstract Reasoning' && <section className="visual-question"><div className="visual-caption">VISUAL PATTERN</div><PatternArt id={current.id} large /></section>}<h1 className="question">{current.question}</h1><div className={`choices ${current.category === 'Abstract Reasoning' ? 'visual-choices' : ''}`}>{current.choices.map((c, n) => <button key={n} className={`choice ${answers[current.id] === n ? 'selected' : ''} ${show && n === current.answer ? 'correct' : ''} ${show && answers[current.id] === n && n !== current.answer ? 'wrong' : ''}`} onClick={() => pick(n)}><span>{String.fromCharCode(65 + n)}</span>{current.category === 'Abstract Reasoning' ? <><PatternArt id={current.id} variant={n} /><small>{String.fromCharCode(65+n)}</small></> : c}</button>)}</div>
         {tips && <section className="learningbox tipbox"><div className="learningheading"><b>TIP — HOW TO APPROACH IT</b><span>STRATEGY</span></div><p>{tipFor(current)}</p></section>}
         <section className="learningbox learnbox"><div className="learningheading"><b>LEARN — WHAT YOU NEED TO KNOW</b><span>BEGINNER LESSON</span></div><h3>{lessonFor(current).title}</h3><p>{lessonFor(current).body}</p>{lessonFor(current).example && <div className="lesson-example"><b>Example</b><p>{lessonFor(current).example}</p></div>}{lessonFor(current).remember && <p className="remember-line"><strong>Remember:</strong> {lessonFor(current).remember}</p>}</section>
         {show && <section className="learningbox solutionbox"><div className="learningheading"><b>SOLUTION — WHY THIS IS THE ANSWER</b><span>{answers[current.id] === current.answer ? 'CORRECT' : 'REVIEW'}</span></div><p className="answerline">{answers[current.id] === current.answer ? 'Correct answer!' : `Correct answer: ${String.fromCharCode(65 + current.answer)}. ${current.choices[current.answer]}`}</p><ol className="solution-steps">{stepsFor(current).map((step, i) => <li key={i}>{step}</li>)}</ol></section>}
