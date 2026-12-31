@@ -23,3 +23,32 @@
 .lyqa-links { font-size: .9rem; }
 .lyqa-links a { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 640px) { .lyqa-points { grid-template-columns: 1fr; } }
+
+/* Visual abstract reasoning and performance tracker */
+.visual-question{margin:16px 0 20px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:12px;text-align:center}
+.visual-caption{font-size:9px;letter-spacing:1.5px;font-weight:700;color:var(--green);margin-bottom:8px}
+.pattern-art{display:block;width:100%;max-width:150px;height:90px;margin:0 auto}
+.visual-question .pattern-art{max-width:340px;height:170px}
+.visual-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.visual-choices .choice{min-height:118px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.visual-choices .pattern-art{height:76px}
+.visual-choices .choice small{font-size:10px;font-weight:700;color:var(--muted)}
+.progress-panel{margin-top:22px}
+.progress-intro{font-size:12px;color:var(--muted);line-height:1.7}
+.progress-empty{padding:20px;border-radius:10px;background:var(--paper);font-size:12px;color:var(--muted);line-height:1.7}
+.progress-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.progress-summary>div{padding:14px;background:var(--paper);border-radius:9px}
+.progress-summary b{display:block;font:600 24px 'Playfair Display';color:var(--green)}
+.progress-summary small{font-size:8px;letter-spacing:.8px;color:var(--muted)}
+.progress-row{margin:17px 0}
+.progress-row-head{display:flex;justify-content:space-between;gap:10px;font-size:11px}
+.progress-row-head span{font-size:10px;color:var(--muted);text-align:right}
+.progress-track{height:7px;background:#e9eee9;border-radius:8px;margin-top:8px;overflow:hidden}
+.progress-track i{display:block;height:100%;background:var(--green);border-radius:8px}
+.progress-advice{padding:16px;background:#f3f6fb;border:1px solid #e0e7f1;border-radius:10px;margin-top:20px;font-size:12px;line-height:1.7}
+.progress-advice ul{padding-left:20px;margin:8px 0}
+.progress-advice li{margin:7px 0}
+.progress-advice small{display:block;color:var(--muted);margin-top:10px}
+.reset-progress{padding:10px 13px;font-size:10px}
+.reset-notice{font-size:11px;color:var(--green)}
+@media(max-width:600px){.visual-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-question .pattern-art{height:135px}.progress-summary{gap:6px}.progress-summary>div{padding:10px}.progress-summary b{font-size:21px}.progress-row-head{flex-direction:column;gap:4px}.progress-row-head span{text-align:left}}
