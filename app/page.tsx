@@ -103,6 +103,7 @@ const solutionSteps: Record<string, string[]> = {
 };
 
 function lessonFor(q: Question): Lesson {
+  if (q.learn) return { title: 'Understand the word or pattern', body: q.learn };
   return lessons[q.category] || { title: 'Understand the idea', body: 'Read the question carefully. Identify the important information, understand what it asks, and apply the rule that matches the topic.' };
 }
 function tipFor(q: Question): string {
