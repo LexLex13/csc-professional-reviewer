@@ -132,12 +132,19 @@ function mathGuideFor(q: Question): MathGuide | null {
   return { title: 'Choose the Operation', formula: 'Addition (+) · Subtraction (−) · Multiplication (×) · Division (÷)', clues: 'Look for what is asked: total/altogether (add), difference/how many more (subtract), equal groups (multiply), or per item/shared equally (divide).' };
 }
 
+function dataSufficiencyParts(q: Question): { prompt: string; statements: string[] } {
+  if (q.category !== 'Data Sufficiency') return { prompt: q.question, statements: [] };
+  const match = q.question.match(/^(.*?)\s*\(1\)\s*(.*?)\s*\(2\)\s*(.*)$/);
+  if (!match) return { prompt: q.question, statements: [] };
+  return { prompt: match[1].trim(), statements: [match[2].trim(), match[3].trim()] };
+}
 function questionContent(q: Question): ReactNode {
   return <>
     {q.directions && <p className="question-directions">{q.directions}</p>}
+    {q.category === 'Data Sufficiency' && dataSufficiencyParts(q).statements.length === 2 && <div className="data-sufficiency-layout"><h2 className="data-sufficiency-prompt">{dataSufficiencyParts(q).prompt}</h2><div className="data-sufficiency-statement"><strong>(1)</strong><b>{dataSufficiencyParts(q).statements[0]}</b></div><div className="data-sufficiency-statement"><strong>(2)</strong><b>{dataSufficiencyParts(q).statements[1]}</b></div></div>}
     {q.dataTable && <div className="data-table-wrap"><table className="data-table"><thead><tr>{q.dataTable.headers.map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>{q.dataTable.rows.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{cell}</td>)}</tr>)}</tbody></table></div>}
     {q.errorParts && <div className="error-sentence">{q.errorParts.map((part,i)=><span className="error-part" key={i}><u>{part}</u><small>{String.fromCharCode(65+i)}</small></span>)}</div>}
-    {q.question && <p className="question-prompt">{q.question}</p>}
+    {q.question && q.category !== 'Data Sufficiency' && <p className="question-prompt">{q.question}</p>}
   </>;
 }
 
