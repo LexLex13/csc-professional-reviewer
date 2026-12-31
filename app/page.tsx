@@ -216,6 +216,46 @@ function shortcutFor(q: Question): string | null {
 }
 
 
+
+function buildAdaptiveSet(pool: Question[], count: number, history: ProgressEntry[]): Question[] {
+  const remaining = [...pool];
+  const selected: Question[] = [];
+  const topicStats = new Map<string, { attempts: number; correct: number }>();
+  history.forEach(entry => {
+    const key = entry.category;
+    const current = topicStats.get(key) || { attempts: 0, correct: 0 };
+    current.attempts += 1;
+    if (entry.correct) current.correct += 1;
+    topicStats.set(key, current);
+  });
+
+  while (remaining.length && selected.length < count) {
+    const weights = remaining.map(q => {
+      const stats = topicStats.get(q.category);
+      const attempts = stats?.attempts || 0;
+      const accuracy = attempts ? (stats?.correct || 0) / attempts : 0.65;
+      let topicWeight = attempts < 3 ? 1.15 : accuracy < 0.5 ? 2.5 : accuracy < 0.65 ? 2.0 : accuracy < 0.8 ? 1.35 : 0.8;
+      let difficultyWeight = 1;
+      if (attempts >= 3) {
+        if (accuracy < 0.5) difficultyWeight = q.difficulty === 'Easy' ? 1.8 : q.difficulty === 'Moderate' ? 1.1 : 0.55;
+        else if (accuracy < 0.7) difficultyWeight = q.difficulty === 'Easy' ? 1.2 : q.difficulty === 'Moderate' ? 1.5 : 0.85;
+        else difficultyWeight = q.difficulty === 'Hard' ? 1.55 : q.difficulty === 'Moderate' ? 1.2 : 0.7;
+      }
+      return Math.max(0.1, topicWeight * difficultyWeight);
+    });
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    let pick = Math.random() * totalWeight;
+    let chosenIndex = weights.findIndex(weight => (pick -= weight) <= 0);
+    if (chosenIndex < 0) chosenIndex = remaining.length - 1;
+    const [chosen] = remaining.splice(chosenIndex, 1);
+    selected.push(chosen);
+    const stats = topicStats.get(chosen.category) || { attempts: 0, correct: 0 };
+    stats.attempts += 1;
+    topicStats.set(chosen.category, stats);
+  }
+  return selected;
+}
+
 type ProgressEntry = { subject: string; category: string; difficulty: string; correct: boolean; timestamp: number };
 const PROGRESS_KEY = 'csc-ready-progress-v1';
 
@@ -319,8 +359,8 @@ export default function Home() {
   function start() {
     const pool = questionMode === 'simulation' || questionMode === 'quick' ? questions : (filtered.length ? filtered : questions);
     const sessionCount = questionMode === 'simulation' ? 150 : questionMode === 'quick' ? 10 : count;
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    setItems(shuffled.slice(0, Math.min(sessionCount, shuffled.length)));
+    const adaptiveSet = buildAdaptiveSet(pool, Math.min(sessionCount, pool.length), progress);
+    setItems(adaptiveSet);
     resultSaved.current = false; setSaveStatus('');
     setAnswers({}); setIndex(0); setShow(false); setMode('exam');
   }
@@ -383,6 +423,7 @@ export default function Home() {
 
         <section className="panel progress-panel">
           <div className="sectionhead"><div><div className="eyebrow">YOUR STUDY ANALYTICS</div><h2>Progress tracker</h2></div><button className="secondary reset-progress" onClick={() => { if (window.confirm('Reset all saved study progress on this browser? This cannot be undone.')) { setProgress([]); setResetNotice('Your progress has been reset.'); } }}>Reset progress</button></div>
+          <p className="progress-intro">Adaptive practice is ON: each completed session influences the topics and difficulty you see next. Weak topics appear more often; as your accuracy improves, harder questions become more common.</p>
           <p className="progress-intro">Your strengths and improvement areas are calculated from your actual answered questions. Every answered question counts. The tracker compares your accuracy by subject and topic, and waits for enough attempts before labelling an area strong or weak.</p>
           {progress.length === 0 ? <div className="progress-empty">Complete a practice session to see your accuracy, strongest subjects, weak areas, and recommended next steps.</div> : <>
             <div className="progress-summary">
