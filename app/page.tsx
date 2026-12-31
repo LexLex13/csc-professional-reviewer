@@ -174,6 +174,8 @@ export default function Home() {
   const [progress, setProgress] = useState<ProgressEntry[]>([]);
   const [progressReady, setProgressReady] = useState(false);
   const [resetNotice, setResetNotice] = useState('');
+  const [aiProgressAnalysis, setAiProgressAnalysis] = useState('');
+  const [aiProgressBusy, setAiProgressBusy] = useState(false);
   useEffect(() => {
     try {
       const saved = localStorage.getItem(PROGRESS_KEY);
@@ -226,6 +228,29 @@ export default function Home() {
     if (index < items.length - 1) { setIndex(i => i + 1); setShow(false); }
     else setMode('result');
   }
+  async function analyzeProgress() {
+    setAiProgressBusy(true); setAiProgressAnalysis('');
+    try {
+      const summary = categories.map(c => {
+        const rows = progress.filter(p => p.subject === c.subject);
+        return { subject: c.subject, attempts: rows.length, correct: rows.filter(p=>p.correct).length,
+          topics: Array.from(new Set(rows.map(p=>p.category))).map(category => {
+            const topicRows=rows.filter(p=>p.category===category);
+            return { category, attempts: topicRows.length, correct: topicRows.filter(p=>p.correct).length,
+              byDifficulty: ['Easy','Moderate','Hard'].map(difficulty => {
+                const d=topicRows.filter(p=>p.difficulty===difficulty);
+                return { difficulty, attempts:d.length, correct:d.filter(p=>p.correct).length };
+              }) };
+          }) };
+      });
+      const response=await fetch('/api/analyze-progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({summary})});
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error || 'AI analysis is unavailable.');
+      setAiProgressAnalysis(data.analysis || 'No analysis was returned.');
+    } catch (error) { setAiProgressAnalysis(error instanceof Error ? error.message : 'Could not analyze progress.'); }
+    finally { setAiProgressBusy(false); }
+  }
+
   async function askAI() {
     setAiBusy(true); setAi('');
     try {
@@ -270,7 +295,9 @@ export default function Home() {
                 return {category,rows:rows.length,accuracy:weighted,hard:difficultyRows.length,subject:rows[0].subject};
               }).filter(x=>x.rows>=2).sort((a,b)=>a.accuracy-b.accuracy);
               return cats.length ? cats.slice(0,3).map(x=><li key={x.category}><strong>{x.category}</strong>: {Math.round(x.accuracy*100)}% accuracy across {x.rows} attempts. {x.accuracy<.6?'Review the lesson, then retry similar questions.':'Keep practicing to make this skill consistent.'}</li>) : <li>Answer at least two questions in a topic to receive a more reliable recommendation.</li>;
-            })()}</ul><small>Guidance is based on your results and question difficulty—not an AI guess. A topic is only labelled strong or weak after enough attempts.</small></div>
+            })()}</ul><small>Accuracy is calculated from your actual answers. AI recommendations interpret this data; they do not invent or change your scores.</small></div>
+            <button className="secondary ai-progress-button" onClick={analyzeProgress} disabled={aiProgressBusy}>{aiProgressBusy?'Analyzing your results…':'Get AI study recommendations'}</button>
+            {aiProgressAnalysis && <div className="airesult progress-ai" role="status">{aiProgressAnalysis}</div>}
           </>}
           {resetNotice && <p className="reset-notice" role="status">{resetNotice}</p>}
         </section>
