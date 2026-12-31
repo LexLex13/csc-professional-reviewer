@@ -1,4 +1,4 @@
-export type Question = { id: string; subject: string; category: string; difficulty: 'Easy'|'Moderate'|'Hard'; question: string; choices: string[]; answer: number; explanation: string; tip: string; learn?: string; dataTable?: { headers: string[]; rows: string[][] }; errorParts?: string[]; directions?: string };
+export type Question = { id: string; subject: string; category: string; difficulty: 'Easy'|'Moderate'|'Hard'; question: string; choices: string[]; answer: number; explanation: string; tip: string; learn?: string; dataTable?: { headers: string[]; rows: string[][] }; errorParts?: string[]; directions?: string; abstractVisual?: { sequence: string[]; options: string[]; rule: string } };
 
 // Starter bank: original practice questions, not official or leaked CSC exam items.
 // This is deliberately labelled as a starter bank; it is not the requested 500-question bank yet.
