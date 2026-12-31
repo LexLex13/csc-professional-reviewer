@@ -55,3 +55,20 @@
 
 .ai-progress-button{margin-top:14px}
 .progress-ai{white-space:pre-wrap;max-height:none;line-height:1.75}
+
+
+/* Question modes and clearer answer-review cards */
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 22px}
+.mode-card{display:flex;flex-direction:column;gap:8px;text-align:left;min-height:112px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer;font:inherit}
+.mode-card b{font-size:13px}.mode-card small{font-size:11px;line-height:1.55;color:var(--muted)}
+.mode-card.active{border:2px solid var(--green);background:var(--mint);padding:15px}
+.settings select:disabled{opacity:.55;cursor:not-allowed}
+.mode-note{font-size:11px;color:var(--muted);margin:12px 0}
+.shortcutbox{background:#f5f1fa;border-color:#e8def2}.shortcutbox .learningheading b{color:#65418a}
+.review-choice{padding:9px 11px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px;line-height:1.5}
+.review-choice b{color:var(--green);margin-right:5px}
+.review-choice.correct-choice{border-color:#a9d0b4;background:#edf7ef}
+.review-choice.wrong-choice{border-color:#e5b5b5;background:#fff1f1}
+.shortcut-review{background:#f5f1fa;border-radius:8px;padding:12px;border:0}
+.shortcut-review b{color:#65418a}
+@media(max-width:700px){.mode-grid{grid-template-columns:1fr}.mode-card{min-height:auto}}
