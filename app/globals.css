@@ -52,3 +52,6 @@
 .reset-progress{padding:10px 13px;font-size:10px}
 .reset-notice{font-size:11px;color:var(--green)}
 @media(max-width:600px){.visual-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-question .pattern-art{height:135px}.progress-summary{gap:6px}.progress-summary>div{padding:10px}.progress-summary b{font-size:21px}.progress-row-head{flex-direction:column;gap:4px}.progress-row-head span{text-align:left}}
+
+.ai-progress-button{margin-top:14px}
+.progress-ai{white-space:pre-wrap;max-height:none;line-height:1.75}
