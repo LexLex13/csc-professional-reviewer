@@ -72,3 +72,14 @@
 .shortcut-review{background:#f5f1fa;border-radius:8px;padding:12px;border:0}
 .shortcut-review b{color:#65418a}
 @media(max-width:700px){.mode-grid{grid-template-columns:1fr}.mode-card{min-height:auto}}
+
+/* Reading-comprehension exam layout */
+.reading-layout { margin: 18px 0 22px; }
+.reading-layout > .eyebrow { margin-bottom: 8px; }
+.reading-layout > h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.reading-passage { padding: 18px 20px; margin: 12px 0 20px; border: 1px solid var(--line, #d9d9d9); border-left: 4px solid var(--accent, #244b83); border-radius: 12px; background: var(--surface, #f7f8fa); line-height: 1.8; white-space: pre-wrap; }
+.reading-question-label { margin: 18px 0 8px; font-size: .78rem; letter-spacing: .12em; font-weight: 800; }
+.reading-layout .question { margin-top: 0; }
+.review-reading { margin-bottom: 16px; }
+.review-reading .reading-passage { font-size: .94rem; }
+
