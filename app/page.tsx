@@ -290,7 +290,7 @@ function MatrixFigure({ token }: { token: string }) {
     const inverted = part.endsWith('-down');
     if (part.startsWith('dots')) {
       const count = Number(part.slice(4));
-      const positions = [[50,38],[35,38],[65,38],[35,22],[65,54],[50,54]];
+      const positions: Array<[number, number]> = [[50,38],[35,38],[65,38],[35,22],[65,54],[50,54]];
       return <g key={i}>{positions.slice(0, Math.min(6, count)).map(([x,y],j)=><circle key={j} cx={x} cy={y} r="4.5" fill="#1d5944"/>)}</g>;
     }
     if (shape === 'dot') return <circle key={i} cx="50" cy="38" r="5" fill="#1d5944"/>;
