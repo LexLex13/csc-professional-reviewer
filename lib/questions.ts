@@ -357,5 +357,5 @@ export const categories = [
 {subject:'Numerical Ability',items:['Word Problems and Operations','Data Sufficiency','Data Interpretation']},
 {subject:'Verbal Ability',items:['Alphabetizing','Synonyms','Antonyms','Single-Word Analogy','Double-Word Analogy','Identifying Errors','Paragraph Development','Correct Usage','Reading Comprehension','Kasingkahulugan','Kasalungat','Mga Kawikaan','Wastong Gamit','Pagkilala sa mga Mali']},
 {subject:'General Information',items:['Philippine Constitution']},
-{subject:'Analytical Ability',items:['Inductive Reasoning','Abstract Reasoning']},,
+{subject:'Analytical Ability',items:['Inductive Reasoning','Abstract Reasoning']},
 ];
