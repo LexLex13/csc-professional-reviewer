@@ -283,7 +283,7 @@ function AbstractFigure({ token }: { token: string }) {
 function MatrixFigure({ token }: { token: string }) {
   const parts = token.split('+');
   const drawShape = (part: string, i: number) => {
-    if (/^\\d+$/.test(part) || part === '?') return <text key={i} x="50" y="58" textAnchor="middle" fontSize="35" fill="#1d5944" fontWeight="600">{part}</text>;
+    if (/^\d+$/.test(part) || part === '?') return <text key={i} x="50" y="58" textAnchor="middle" fontSize="35" fill="#1d5944" fontWeight="600">{part}</text>;
     const stroke = { fill: 'none', stroke: '#1d5944', strokeWidth: 2.4, strokeLinejoin: 'round' as const };
     const shape = part.replace(/-up$|-down$/,'');
     const inverted = part.endsWith('-down');
