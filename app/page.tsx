@@ -258,6 +258,28 @@ function buildAdaptiveSet(pool: Question[], count: number, history: ProgressEntr
   return selected;
 }
 
+function buildQuickBalancedSet(pool: Question[], history: ProgressEntry[]): Question[] {
+  const quotas: Array<[string, number]> = [
+    ['Numerical Ability', 3],
+    ['Verbal Ability', 3],
+    ['General Information', 2],
+    ['Analytical Ability', 2]
+  ];
+  const chosen: Question[] = [];
+  const used = new Set<string>();
+  for (const [subject, quota] of quotas) {
+    const subjectPool = pool.filter(q => q.subject === subject && !used.has(q.id));
+    const batch = buildAdaptiveSet(subjectPool, Math.min(quota, subjectPool.length), history);
+    batch.forEach(q => { chosen.push(q); used.add(q.id); });
+  }
+  if (chosen.length < 10) {
+    const remainder = pool.filter(q => !used.has(q.id));
+    const fill = buildAdaptiveSet(remainder, Math.min(10 - chosen.length, remainder.length), history);
+    fill.forEach(q => { chosen.push(q); used.add(q.id); });
+  }
+  return chosen.sort(() => Math.random() - 0.5);
+}
+
 type ProgressEntry = { questionId?: string; subject: string; category: string; difficulty: string; correct: boolean; timestamp: number };
 const PROGRESS_KEY = 'csc-ready-progress-v1';
 
@@ -305,6 +327,7 @@ function MatrixFigure({ token }: { token: string }) {
     if (shape === 'diamond') return <polygon key={i} points="50,12 82,38 50,64 18,38" {...stroke}/>;
     if (shape === 'triangle') return <polygon key={i} points={inverted?"20,18 80,18 50,64":"50,12 82,64 18,64"} {...stroke}/>;
     if (shape === 'pentagon') return <polygon key={i} points={inverted?"50,64 12,36 26,10 74,10 88,36":"50,10 88,36 74,66 26,66 12,36"} {...stroke}/>;
+    if (shape === 'hexagon') return <polygon key={i} points="50,9 80,23 80,53 50,67 20,53 20,23" {...stroke}/>;
     return null;
   };
   return <svg className="pattern-art matrix-figure" viewBox="0 0 100 76" role="img" aria-label={token}>{parts.map(drawShape)}</svg>;
@@ -434,11 +457,13 @@ export default function Home() {
     const sessionCount = questionMode === 'simulation' ? 150 : questionMode === 'quick' ? 10 : count;
     const seenIds = new Set(progress.map(entry => entry.questionId).filter((id): id is string => Boolean(id)));
     const unseenPool = pool.filter(q => !seenIds.has(q.id));
-    const freshSet = buildAdaptiveSet(unseenPool, Math.min(sessionCount, unseenPool.length), progress);
+    const freshSet = questionMode === 'quick'
+      ? buildQuickBalancedSet(unseenPool, progress)
+      : buildAdaptiveSet(unseenPool, Math.min(sessionCount, unseenPool.length), progress);
     const freshIds = new Set(freshSet.map(q => q.id));
     const repeatPool = pool.filter(q => !freshIds.has(q.id));
     const repeatSet = buildAdaptiveSet(repeatPool, Math.max(0, sessionCount - freshSet.length), progress);
-    const adaptiveSet = [...freshSet, ...repeatSet];
+    const adaptiveSet = [...freshSet, ...repeatSet].slice(0, sessionCount);
     setItems(adaptiveSet);
     resultSaved.current = false; setSaveStatus('');
     setAnswers({}); setIndex(0); setShow(false); setMode('exam');
