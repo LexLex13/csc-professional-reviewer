@@ -127,3 +127,18 @@
 .matrix-figure{max-width:100%;height:76px}
 .visual-choices .matrix-figure{height:70px;width:100%;max-width:130px}
 @media(max-width:560px){.abstract-matrix{width:100%}.matrix-cell{aspect-ratio:1}.matrix-cell .pattern-art{height:60px}.visual-choices .matrix-figure{height:58px}}
+
+
+/* CSC-style figure series, odd-one-out tiles, and visual result review */
+.odd-one-out-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:560px;margin:12px auto}
+.odd-one-out-tile{min-width:0;border:1.5px solid #aab0ac;border-radius:7px;padding:7px 3px;background:#fff;display:flex;flex-direction:column;align-items:center;gap:4px}
+.odd-one-out-tile>b{font-size:12px;color:var(--muted)}
+.odd-one-out-tile .matrix-figure{height:72px;width:100%}
+.review-visual{margin:14px 0;padding:14px;background:#fff;border:1px solid var(--line);border-radius:10px;text-align:center}
+.review-visual .abstract-matrix{width:min(100%,430px)}
+.review-visual-choice{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.review-visual-choice .matrix-figure{width:62px;height:48px;vertical-align:middle}
+.odd-answer-number{display:inline-flex;align-items:center;justify-content:center;width:56px;height:48px;font-size:26px;font-weight:700;color:var(--green)}
+.reviewcard .review-choice{display:flex;align-items:center;gap:7px}
+.reviewcard .review-choice .review-visual-choice{flex:1}
+@media(max-width:560px){.odd-one-out-grid{gap:4px}.odd-one-out-tile{padding:5px 1px}.odd-one-out-tile .matrix-figure{height:55px}.review-visual{padding:9px}}
