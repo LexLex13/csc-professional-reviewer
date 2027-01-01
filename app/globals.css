@@ -120,3 +120,10 @@
 .visual-choices .choice .pattern-art{width:100%;max-width:100px;height:64px}
 .visual-choices .choice small{font-size:12px;text-align:center;line-height:1.3}
 @media(max-width:560px){.visual-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.abstract-sequence{gap:2px}.abstract-sequence .pattern-art{width:48px;height:54px}}
+
+.abstract-matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,510px);margin:8px auto 0;border:1.5px solid #8b938e;background:#fff}
+.matrix-cell{min-width:0;aspect-ratio:1.2;display:flex;align-items:center;justify-content:center;border:1px solid #aab0ac}
+.matrix-cell .pattern-art{width:100%;height:100%;max-width:100%;margin:0}
+.matrix-figure{max-width:100%;height:76px}
+.visual-choices .matrix-figure{height:70px;width:100%;max-width:130px}
+@media(max-width:560px){.abstract-matrix{width:100%}.matrix-cell{aspect-ratio:1}.matrix-cell .pattern-art{height:60px}.visual-choices .matrix-figure{height:58px}}
