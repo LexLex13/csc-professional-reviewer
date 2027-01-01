@@ -326,7 +326,8 @@ function MatrixFigure({ token }: { token: string }) {
     if (shape === 'square') return <rect key={i} x="26" y="14" width="48" height="48" {...stroke}/>;
     if (shape === 'diamond') return <polygon key={i} points="50,12 82,38 50,64 18,38" {...stroke}/>;
     if (shape === 'triangle') return <polygon key={i} points={inverted?"20,18 80,18 50,64":"50,12 82,64 18,64"} {...stroke}/>;
-    if (shape === 'pentagon') return <polygon key={i} points={inverted?"50,64 12,36 26,10 74,10 88,36":"50,10 88,36 74,66 26,66 12,36"} {...stroke}/>;
+    if (shape === 'pentagon') return <polygon key={i} points={inverted?"50,64 12,36 26,10 74,10 88,36":"50,10 88,36 74,66 26,66 12,36"} {...stroke}/>
+    if (shape === 'hexagon') return <polygon key={i} points="50,9 80,23 80,53 50,67 20,53 20,23" {...stroke}/>;
     if (shape === 'hexagon') return <polygon key={i} points="50,9 80,23 80,53 50,67 20,53 20,23" {...stroke}/>;
     return null;
   };
