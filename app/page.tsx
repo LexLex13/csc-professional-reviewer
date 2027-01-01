@@ -313,7 +313,7 @@ function AbstractMatrix({ cells }: { cells: string[][] }) {
   return <div className="abstract-matrix">{cells.flatMap((row, r) => row.map((token, c) => <div className="matrix-cell" key={r + '-' + c}><MatrixFigure token={token}/></div>))}</div>;
 }
 
-function AbstractQuestionVisual({ q, choices = false }: { q: Question; choices?: boolean }) {
+function AbstractQuestionVisual({ q }: { q: Question }) {
   if (q.abstractMatrix) return <AbstractMatrix cells={q.abstractMatrix.cells}/>;
   if (q.abstractSeries) return <div className="abstract-sequence" aria-label="Figure series">
     {q.abstractSeries.sequence.map((token, i) => <Fragment key={i}><MatrixFigure token={token}/><span className="abstract-separator">→</span></Fragment>)}
