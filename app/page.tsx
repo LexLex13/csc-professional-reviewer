@@ -205,7 +205,8 @@ function shortcutFor(q: Question): string | null {
   if (['Synonyms','Antonyms','Kasingkahulugan','Kasalungat'].includes(q.category)) return 'Fast method: replace the target word with a short plain-language meaning. Compare choices against that meaning; for an antonym, use its opposite.';
   if (q.category === 'Reading Comprehension') return 'Fast method: use a key word from the question to locate the relevant sentence. Read just that sentence and its neighbor, then verify that the choice does not add unsupported information.';
   if (q.category === 'Inductive Reasoning') return 'Fast method: check the difference row first. If it is not regular, check multiplication or alternating patterns. For letters, use alphabet positions instead of counting by eye.';
-  if (q.category === 'Abstract Reasoning') return 'Fast method: scan in a fixed order—count, shape, direction/rotation, shading, then position. Stop when one rule explains every step.';
+  // The Abstract Reasoning shortcut repeats the same feature-scan advice as its pre-answer hint, so omit it rather than show duplicate guidance.
+  if (q.category === 'Abstract Reasoning') return null;
   if (q.category === 'Alphabetizing') return 'Fast method: compare only up to the first letter that differs. You do not need to read the rest of the word once the order is decided.';
   if (['Identifying Errors','Correct Usage','Wastong Gamit','Pagkilala sa mga Mali'].includes(q.category)) return 'Fast method: scan in a fixed order—subject–verb agreement, tense, pronouns, then word choice. This is faster than rereading the sentence without a plan.';
   if (['Single-Word Analogy','Double-Word Analogy'].includes(q.category)) return 'Fast method: turn the first pair into a short relationship sentence, then test each choice using exactly the same sentence.';
