@@ -212,7 +212,8 @@ function shortcutFor(q: Question): string | null {
   if (q.category === 'Paragraph Development') return 'Fast method: identify whether the question asks for an opening, supporting detail, or conclusion. Eliminate sentences that perform the wrong job.';
   if (q.category === 'Mga Kawikaan') return 'Fast method: state the lesson in one simple sentence, then choose the option that matches that lesson without adding a new idea.';
   if (q.category === 'Philippine Constitution') return 'Fast method: match the key phrase in the question to the provision, branch, right, or constitutional body being described. Eliminate choices from unrelated articles or institutions.';
-  return q.tip ? 'Fastest reliable approach: ' + q.tip + ' Use that clue to avoid unnecessary steps, then verify the result.' : null;
+  if (q.category === 'Data Interpretation') return 'Fast method: identify the exact row and column asked for, then use only the figures needed for the calculation. This avoids unnecessary arithmetic.';
+  return null;
 }
 
 
@@ -256,7 +257,7 @@ function buildAdaptiveSet(pool: Question[], count: number, history: ProgressEntr
   return selected;
 }
 
-type ProgressEntry = { subject: string; category: string; difficulty: string; correct: boolean; timestamp: number };
+type ProgressEntry = { questionId?: string; subject: string; category: string; difficulty: string; correct: boolean; timestamp: number };
 const PROGRESS_KEY = 'csc-ready-progress-v1';
 
 
@@ -287,6 +288,11 @@ function MatrixFigure({ token }: { token: string }) {
     const stroke = { fill: 'none', stroke: '#1d5944', strokeWidth: 2.4, strokeLinejoin: 'round' as const };
     const shape = part.replace(/-up$|-down$/,'');
     const inverted = part.endsWith('-down');
+    if (part.startsWith('dots')) {
+      const count = Number(part.slice(4));
+      const positions = [[50,38],[35,38],[65,38],[35,22],[65,54],[50,54]];
+      return <g key={i}>{positions.slice(0, Math.min(6, count)).map(([x,y],j)=><circle key={j} cx={x} cy={y} r="4.5" fill="#1d5944"/>)}</g>;
+    }
     if (shape === 'dot') return <circle key={i} cx="50" cy="38" r="5" fill="#1d5944"/>;
     if (shape === 'circle') return <circle key={i} cx="50" cy="38" r={parts.length>1?22:26} {...stroke}/>;
     if (shape === 'square') return <rect key={i} x="26" y="14" width="48" height="48" {...stroke}/>;
@@ -384,7 +390,7 @@ export default function Home() {
     resultSaved.current = true;
     setSaveStatus('Saving your result…');
     setProgress(previous => [...previous, ...items.map(q => ({
-      subject: q.subject, category: q.category, difficulty: q.difficulty,
+      questionId: q.id, subject: q.subject, category: q.category, difficulty: q.difficulty,
       correct: answers[q.id] === q.answer, timestamp: Date.now()
     }))]);
 
@@ -402,7 +408,13 @@ export default function Home() {
   function start() {
     const pool = questionMode === 'simulation' || questionMode === 'quick' ? questions : (filtered.length ? filtered : questions);
     const sessionCount = questionMode === 'simulation' ? 150 : questionMode === 'quick' ? 10 : count;
-    const adaptiveSet = buildAdaptiveSet(pool, Math.min(sessionCount, pool.length), progress);
+    const seenIds = new Set(progress.map(entry => entry.questionId).filter((id): id is string => Boolean(id)));
+    const unseenPool = pool.filter(q => !seenIds.has(q.id));
+    const freshSet = buildAdaptiveSet(unseenPool, Math.min(sessionCount, unseenPool.length), progress);
+    const freshIds = new Set(freshSet.map(q => q.id));
+    const repeatPool = pool.filter(q => !freshIds.has(q.id));
+    const repeatSet = buildAdaptiveSet(repeatPool, Math.max(0, sessionCount - freshSet.length), progress);
+    const adaptiveSet = [...freshSet, ...repeatSet];
     setItems(adaptiveSet);
     resultSaved.current = false; setSaveStatus('');
     setAnswers({}); setIndex(0); setShow(false); setMode('exam');
@@ -505,7 +517,8 @@ export default function Home() {
         <section className="learningbox learnbox"><div className="learningheading"><b>LEARN — WHAT YOU NEED TO KNOW</b><span>BEGINNER LESSON</span></div><h3>{lessonFor(current).title}</h3><p>{lessonFor(current).body}</p>{lessonFor(current).example && <div className="lesson-example"><b>Example</b><p>{lessonFor(current).example}</p></div>}{lessonFor(current).remember && <p className="remember-line"><strong>Remember:</strong> {lessonFor(current).remember}</p>}</section>
         {mathGuideFor(current) && <section className="learningbox shortcutbox math-formula"><div className="learningheading"><b>FORMULA — WHAT TO USE</b><span>{mathGuideFor(current)!.title.toUpperCase()}</span></div><p><strong>Formula:</strong></p><pre>{mathGuideFor(current)!.formula}</pre><p><strong>What to look for:</strong> {mathGuideFor(current)!.clues}</p></section>}
         {show && <section className="learningbox solutionbox"><div className="learningheading"><b>SOLUTION — WHY THIS IS THE ANSWER</b><span>{answers[current.id] === current.answer ? 'CORRECT' : 'REVIEW'}</span></div><p className="answerline">{answers[current.id] === current.answer ? 'Correct answer!' : `Correct answer: ${String.fromCharCode(65 + current.answer)}. ${current.choices[current.answer]}`}</p><ol className="solution-steps">{stepsFor(current).map((step, i) => <li key={i}>{step}</li>)}</ol></section>}
-        {tips && shortcutGuideFor(current) && <section className="learningbox shortcutbox"><div className="learningheading"><b>SHORTCUT — FASTER WAY</b><span>GUIDE · NO ANSWER</span></div><p>{shortcutGuideFor(current)}</p></section>}
+        {show && shortcutFor(current) && <section className="learningbox shortcutbox"><div className="learningheading"><b>SHORTCUT — FASTER WAY</b><span>AFTER ANSWERING</span></div><p>{shortcutFor(current)}</p></section>}
+        {tips && shortcutGuideFor(current) && <section className="learningbox shortcutbox"><div className="learningheading"><b>HINT — QUICK CLUE</b><span>BEFORE ANSWERING</span></div><p>{shortcutGuideFor(current)}</p></section>}
         <div className="examnav"><span>{Object.keys(answers).length} answered</span><button className="primary" disabled={answers[current.id] === undefined} onClick={() => check === 'instant' && !show ? setShow(true) : next()}>{check === 'instant' && !show ? 'Check answer' : index === items.length - 1 ? 'Finish session' : 'Next question →'}</button></div></section>}
       {mode === 'result' && <section className="panel result"><div className="eyebrow">SESSION COMPLETE</div><h1>Good work.<br /><em>Keep building momentum.</em></h1><div className="score"><b>{score}</b><span>/ {items.length}</span></div><p>You answered {score} correctly out of {items.length} questions ({Math.round(score / items.length * 100)}%).</p>{saveStatus && <p className="muted" role="status">{saveStatus}</p>}<div className="resultactions"><button className="primary" onClick={() => { setMode('home'); setSubject('All'); }}>Back to home</button><button className="secondary" onClick={start}>Try another session</button></div>{<div className="reviewsection"><div className="eyebrow">LEARN FROM EVERY QUESTION</div><h2>Answer review</h2>{items.map((q, i) => <article className="reviewcard" key={q.id}><div className="reviewmeta">QUESTION {i + 1} · {q.category}</div>{q.category === 'Reading Comprehension' ? <div className="reading-layout review-reading"><div className="eyebrow">READING</div>{readingParts(q).passage && <div className="reading-passage">{readingParts(q).passage}</div>}<h4 className="reading-question-label">QUESTION</h4><h3>{readingParts(q).prompt}</h3></div> : <div className="review-question-content">{questionContent(q)}</div>}<p className="reviewanswer">Your answer: {answers[q.id] === undefined ? 'Not answered' : `${String.fromCharCode(65 + answers[q.id])}. ${q.choices[answers[q.id]]}`}</p><p className="reviewanswer">Correct answer: {String.fromCharCode(65 + q.answer)}. {q.choices[q.answer]}</p>{q.choices.map((choice, choiceIndex) => <div className={choiceIndex === q.answer ? 'review-choice correct-choice' : answers[q.id] === choiceIndex ? 'review-choice wrong-choice' : 'review-choice'} key={choiceIndex}><b>{String.fromCharCode(65 + choiceIndex)}.</b> {choice}{choiceIndex === q.answer ? ' ✓ Correct answer' : answers[q.id] === choiceIndex ? ' · Your answer' : ''}</div>)}{tips && <div className="reviewpart"><b>TIP — HOW TO APPROACH IT</b><p>{tipFor(q)}</p></div>}<div className="reviewpart"><b>LEARN — WHAT YOU NEED TO KNOW</b><h4>{lessonFor(q).title}</h4><p>{lessonFor(q).body}</p>{lessonFor(q).example && <p className="review-example">Example: {lessonFor(q).example}</p>}</div><div className="reviewpart"><b>SOLUTION — WHY THIS IS THE ANSWER</b><ol className="solution-steps">{stepsFor(q).map((step, j) => <li key={j}>{step}</li>)}</ol></div>{mathGuideFor(q) && <div className="reviewpart shortcut-review math-formula"><b>FORMULA — WHAT TO USE · {mathGuideFor(q)!.title.toUpperCase()}</b><p><strong>Formula:</strong></p><pre>{mathGuideFor(q)!.formula}</pre><p><strong>What to look for:</strong> {mathGuideFor(q)!.clues}</p></div>}{shortcutFor(q) && <div className="reviewpart shortcut-review"><b>SHORTCUT — FASTER WAY</b><p>{shortcutFor(q)}</p></div>}</article>)}</div>}</section>}
       <footer>CSC READY <span>·</span> Study consistently. Improve steadily.</footer>
